@@ -2,7 +2,9 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { identityRouter } from './modules/identity/index.js';
-import { linksRouter, publicLinksRouter } from './modules/links/index.js';
+import { linksRouter, publicLinksRouter, iniciarLinks } from './modules/links/index.js';
+import { iniciarNotifications } from './modules/notifications/index.js';
+import { iniciarAnalytics } from './modules/analytics/index.js';
 import { redirectRouter } from './modules/redirect/index.js';
 import AppError from './shared/errors/AppError.js';
 import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
@@ -10,6 +12,11 @@ import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
 // Crea la app de Express sin conectarse a la base de datos ni abrir un puerto,
 // para poder usarla tanto en el servidor (index.js) como en los tests.
 export const createApp = () => {
+    // Suscripciones a eventos entre módulos (idempotentes)
+    iniciarLinks();
+    iniciarNotifications();
+    iniciarAnalytics();
+
     const app = express();
 
     // Render pone un proxy delante: sin esto, el límite de peticiones vería la IP del proxy y no la del usuario

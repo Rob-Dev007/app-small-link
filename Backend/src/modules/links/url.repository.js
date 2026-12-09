@@ -20,10 +20,10 @@ export const listar = (filtro, { skip, limit }) =>
 
 export const contar = (filtro) => Url.countDocuments(filtro);
 
-// Busca por código corto o alias y suma un clic en la misma operación
-export const resolverYContarClic = (codigo) =>
-    Url.findOneAndUpdate(
-        { $or: [{ customUrl: codigo }, { shortUrlId: codigo }] },
-        { $inc: { clicks: 1 } },
-        { returnDocument: 'after' }
-    );
+// Busca por código corto o alias (solo lectura: la redirección no espera escrituras)
+export const buscarPorCodigo = (codigo) =>
+    Url.findOne({ $or: [{ customUrl: codigo }, { shortUrlId: codigo }] })
+        .select('urlDestino userId expiresAt')
+        .lean();
+
+export const sumarClic = (id) => Url.updateOne({ _id: id }, { $inc: { clicks: 1 } });

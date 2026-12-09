@@ -2,15 +2,12 @@ import AppError from '../../shared/errors/AppError.js';
 import * as usuarios from './user.repository.js';
 import generarToken from './generarToken.js';
 import { generarJWT, verificarJWT } from './jwt.js';
-import registroEmail from '../../../helpers/registroEmail.js';
-import olvidePasswordEmail from '../../../helpers/olvidePasswordEmail.js';
+import { publicar } from '../../shared/events/eventBus.js';
+import { EVENTOS } from '../../shared/events/eventos.js';
 
 // Reglas de negocio de identidad. No sabe nada de Express (req/res):
 // recibe datos, devuelve datos o lanza AppError.
-
-// El email se envía en segundo plano: un fallo no debe romper la petición ni tumbar el proceso
-const enviarSinBloquear = (envio) =>
-    envio.catch((error) => console.error('Error enviando email:', error.message));
+// No envía emails: publica eventos y el módulo notifications reacciona.
 
 export const registrar = async ({ nombres, apellidos, correo, password }) => {
     if (await usuarios.buscarPorCorreo(correo)) {
@@ -19,7 +16,7 @@ export const registrar = async ({ nombres, apellidos, correo, password }) => {
 
     const user = await usuarios.crear({ nombres, apellidos, correo, password });
 
-    enviarSinBloquear(registroEmail({ nombres, apellidos, correo, token: user.token }));
+    publicar(EVENTOS.USUARIO_REGISTRADO, { nombres, apellidos, correo, token: user.token });
 };
 
 export const confirmar = async (token) => {
@@ -63,12 +60,12 @@ export const olvidePassword = async (correo) => {
     user.token = generarToken();
     await usuarios.guardar(user);
 
-    enviarSinBloquear(olvidePasswordEmail({
+    publicar(EVENTOS.RECUPERACION_SOLICITADA, {
         nombres: user.nombres,
         apellidos: user.apellidos,
         correo,
         token: user.token,
-    }));
+    });
 };
 
 export const comprobarToken = async (token) => {
