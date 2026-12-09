@@ -1,6 +1,6 @@
 import mongoose from "mongoose";
 import bcrypt from "bcrypt";
-import generarId from "../../helpers/generarId.js"
+import generarToken from "./generarToken.js";
 
 const userSchema = mongoose.Schema({
     nombres:{
@@ -26,7 +26,7 @@ const userSchema = mongoose.Schema({
     token:{
         type : String,
         // Sin paréntesis: Mongoose llama a la función por cada usuario nuevo
-        default : generarId,
+        default : generarToken,
     },
     confirmado:{
         type : Boolean,

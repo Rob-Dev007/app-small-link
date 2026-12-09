@@ -1,6 +1,6 @@
 import request from 'supertest';
 import { createApp } from '../src/app.js';
-import User from '../server/models/User.js';
+import User from '../src/modules/identity/user.model.js';
 
 export const app = createApp();
 export const api = () => request(app);
