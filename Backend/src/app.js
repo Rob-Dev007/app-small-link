@@ -2,9 +2,7 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { identityRouter } from './modules/identity/index.js';
-import urlRoutes from '../server/routes/urlRoutes.js';
-import publicRoutes from '../server/routes/publicRoutes.js';
-import { redirect } from '../controllers/urlController.js';
+import { linksRouter, publicLinksRouter, resolverDestino } from './modules/links/index.js';
 import asyncHandler from './shared/middleware/asyncHandler.js';
 import AppError from './shared/errors/AppError.js';
 import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
@@ -39,12 +37,14 @@ export const createApp = () => {
 
     app.use(cors(corsOptions));
     app.use('/api/user', identityRouter);
-    app.use('/api/urls', urlRoutes);
+    app.use('/api/urls', linksRouter);
 
     //Rutas públicas para las url generadas sin login
-    app.use('/api/public', publicRoutes);
+    app.use('/api/public', publicLinksRouter);
 
-    app.get('/:shortUrlId', asyncHandler(redirect));
+    app.get('/:shortUrlId', asyncHandler(async (req, res) => {
+        res.redirect(await resolverDestino(req.params.shortUrlId));
+    }));
 
     app.use(notFound);
     app.use(errorHandler);

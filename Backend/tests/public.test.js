@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import Url from '../server/models/Url.js';
+import Url from '../src/modules/links/url.model.js';
 import { api } from './helpers.js';
 
 describe('Acortador público', () => {
