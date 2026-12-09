@@ -25,7 +25,8 @@ const userSchema = mongoose.Schema({
     },
     token:{
         type : String,
-        default : generarId(),
+        // Sin paréntesis: Mongoose llama a la función por cada usuario nuevo
+        default : generarId,
     },
     confirmado:{
         type : Boolean,
@@ -33,9 +34,10 @@ const userSchema = mongoose.Schema({
     },
 });
 
-userSchema.pre('save', async function(next){
+userSchema.pre('save', async function(){
+    // Solo hashear cuando la contraseña cambia; si no, se re-hashearía el hash
     if(!this.isModified('password')){
-        next();
+        return;
     }
 
     const salt = await bcrypt.genSalt(10);

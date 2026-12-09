@@ -11,6 +11,9 @@ dotenv.config();
 
 const app = express();
 
+// Render pone un proxy delante: sin esto, el límite de peticiones vería la IP del proxy y no la del usuario
+app.set('trust proxy', 1);
+
 app.use(express.json());
 
 //Conectar base de datos
