@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import mongoose from 'mongoose';
-import checkUrl from '../../../helpers/checkUrl.js';
+import checkUrl from './checkUrl.js';
 
 export const correo = z
     .string({ error: 'El correo es obligatorio' })

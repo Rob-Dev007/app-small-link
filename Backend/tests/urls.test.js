@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import Url from '../server/models/Url.js';
+import Url from '../src/modules/links/url.model.js';
 import { api, usuarioConToken } from './helpers.js';
 
 const crear = (auth, body) => api().post('/api/urls').set(auth).send(body);
@@ -122,6 +122,14 @@ describe('Ver, editar y borrar URLs', () => {
 
         const enDb = await Url.findById(url._id);
         expect(enDb.descripcion).toBe('original');
+    });
+
+    it('nadie puede gestionar un enlace público (sin dueño)', async () => {
+        const { auth } = await usuarioConToken();
+        const publica = await Url.create({ urlDestino: 'https://a.com', isPublic: true, userId: null });
+
+        expect((await api().get(`/api/urls/${publica._id}`).set(auth)).status).toBe(403);
+        expect((await api().delete(`/api/urls/${publica._id}`).set(auth)).status).toBe(403);
     });
 
     it('responde 400 con un id inválido y 404 si no existe', async () => {

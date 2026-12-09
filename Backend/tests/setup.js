@@ -3,7 +3,7 @@ import { beforeAll, afterAll, afterEach } from 'vitest';
 import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import User from '../src/modules/identity/user.model.js';
-import Url from '../server/models/Url.js';
+import Url from '../src/modules/links/url.model.js';
 
 let mongo;
 

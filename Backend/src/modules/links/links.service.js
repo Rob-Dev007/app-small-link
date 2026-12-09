@@ -1,0 +1,96 @@
+import AppError from '../../shared/errors/AppError.js';
+import escapeRegex from '../../shared/validation/escapeRegex.js';
+import * as urls from './url.repository.js';
+
+const UN_DIA_MS = 24 * 60 * 60 * 1000;
+
+// Carga una URL y comprueba que pertenece al usuario
+const urlDelUsuario = async (id, userId) => {
+    const url = await urls.buscarPorId(id);
+    if (!url) {
+        throw new AppError(404, 'No encontrado');
+    }
+    // Las URLs públicas no tienen dueño (userId null): nadie puede gestionarlas
+    if (url.userId?.toString() !== userId.toString()) {
+        throw new AppError(403, 'Acción no permitida');
+    }
+    return url;
+};
+
+export const crear = async (userId, { urlDestino, customUrl, descripcion }) => {
+    if (customUrl && await urls.buscarPorAlias(customUrl)) {
+        throw new AppError(400, 'Alias en uso, intente nuevamente');
+    }
+
+    if (await urls.buscarDuplicado({ urlDestino, customUrl, userId })) {
+        throw new AppError(409, 'Url ya existe');
+    }
+
+    const datos = { urlDestino, userId, isPublic: false, descripcion };
+    if (customUrl && customUrl.trim() !== '') {
+        datos.customUrl = customUrl.trim();
+    }
+    return urls.crear(datos);
+};
+
+export const obtener = (id, userId) => urlDelUsuario(id, userId);
+
+export const actualizar = async (id, userId, cambios) => {
+    const url = await urlDelUsuario(id, userId);
+
+    url.urlDestino = cambios.urlDestino || url.urlDestino;
+    url.customUrl = cambios.customUrl || url.customUrl;
+    url.descripcion = cambios.descripcion || url.descripcion;
+
+    return urls.guardar(url); // alias repetido -> 409 desde el errorHandler
+};
+
+export const eliminar = async (id, userId) => {
+    const url = await urlDelUsuario(id, userId);
+    await urls.eliminar(url);
+};
+
+export const listar = async (userId, { search, page, limit }) => {
+    const filtro = { userId };
+    if (search && search.trim() !== '') {
+        filtro.$or = [{ customUrl: { $regex: escapeRegex(search.trim().slice(0, 100)), $options: 'i' } }];
+    }
+
+    const total = await urls.contar(filtro);
+    const totalPages = Math.ceil(total / limit);
+    const currentPage = Math.min(page, totalPages || 1);
+    const skip = (currentPage - 1) * limit;
+
+    return {
+        urls: await urls.listar(filtro, { skip, limit }),
+        total,
+        totalPages,
+        currentPage,
+        hasPrevPage: currentPage > 1,
+        hasNextPage: currentPage < totalPages,
+        pageSize: limit,
+    };
+};
+
+// Acortador sin login: el enlace caduca en 24 horas
+export const crearPublica = async (urlDestino) => {
+    const url = await urls.crear({
+        urlDestino,
+        isPublic: true,
+        userId: null,
+        expiresAt: new Date(Date.now() + UN_DIA_MS),
+    });
+    return url.shortUrlId;
+};
+
+// Devuelve la URL de destino de un código o alias y cuenta el clic
+export const resolverDestino = async (codigo) => {
+    const url = await urls.resolverYContarClic(codigo);
+    if (!url) {
+        throw new AppError(404, 'No existe url disponible');
+    }
+    if (url.expiresAt && url.expiresAt < Date.now()) {
+        throw new AppError(410, 'Este enlace ha expirado');
+    }
+    return url.urlDestino;
+};

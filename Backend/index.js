@@ -1,5 +1,5 @@
 import dotenv from 'dotenv';
-import connectDB from './server/config/db.js';
+import connectDB from './src/shared/db/connect.js';
 import { createApp } from './src/app.js';
 
 dotenv.config();

@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { objectId, urlHttp } from '../../src/shared/validation/common.js';
+import { objectId, urlHttp } from '../../shared/validation/common.js';
 
 // Palabras que chocan con rutas del backend
 const ALIAS_RESERVADOS = ['api'];
