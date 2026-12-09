@@ -1,0 +1,41 @@
+import { z } from 'zod';
+import { correo, passwordNuevo } from '../../src/shared/validation/common.js';
+
+const nombre = (campo) =>
+    z.string({ error: `${campo} es obligatorio` })
+        .trim()
+        .min(1, { error: `${campo} es obligatorio` })
+        .max(50, { error: `${campo} no puede superar 50 caracteres` });
+
+const token = z.string().trim().min(1).max(100);
+
+export const registroSchema = {
+    body: z.object({
+        nombres: nombre('El nombre'),
+        apellidos: nombre('El apellido'),
+        correo,
+        password: passwordNuevo,
+    }),
+};
+
+export const loginSchema = {
+    body: z.object({
+        correo,
+        password: z.string({ error: 'La contraseña es obligatoria' })
+            .min(1, { error: 'La contraseña es obligatoria' })
+            .max(72),
+    }),
+};
+
+export const olvidePasswordSchema = {
+    body: z.object({ correo }),
+};
+
+export const tokenParamsSchema = {
+    params: z.object({ token }),
+};
+
+export const nuevoPasswordSchema = {
+    params: z.object({ token }),
+    body: z.object({ password: passwordNuevo }),
+};

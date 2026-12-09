@@ -1,0 +1,24 @@
+// Cada archivo de tests usa su propia MongoDB en memoria: nunca toca Atlas.
+import { beforeAll, afterAll, afterEach } from 'vitest';
+import mongoose from 'mongoose';
+import { MongoMemoryServer } from 'mongodb-memory-server-core';
+import User from '../server/models/User.js';
+import Url from '../server/models/Url.js';
+
+let mongo;
+
+beforeAll(async () => {
+    mongo = await MongoMemoryServer.create();
+    await mongoose.connect(mongo.getUri());
+    // Crear los índices únicos (correo, alias) antes de probar duplicados
+    await Promise.all([User.init(), Url.init()]);
+});
+
+afterEach(async () => {
+    await Promise.all([User.deleteMany({}), Url.deleteMany({})]);
+});
+
+afterAll(async () => {
+    await mongoose.disconnect();
+    await mongo?.stop();
+});
