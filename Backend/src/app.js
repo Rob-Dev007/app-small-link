@@ -2,8 +2,8 @@ import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
 import { identityRouter } from './modules/identity/index.js';
-import { linksRouter, publicLinksRouter, resolverDestino } from './modules/links/index.js';
-import asyncHandler from './shared/middleware/asyncHandler.js';
+import { linksRouter, publicLinksRouter } from './modules/links/index.js';
+import { redirectRouter } from './modules/redirect/index.js';
 import AppError from './shared/errors/AppError.js';
 import { notFound, errorHandler } from './shared/middleware/errorHandler.js';
 
@@ -42,9 +42,8 @@ export const createApp = () => {
     //Rutas públicas para las url generadas sin login
     app.use('/api/public', publicLinksRouter);
 
-    app.get('/:shortUrlId', asyncHandler(async (req, res) => {
-        res.redirect(await resolverDestino(req.params.shortUrlId));
-    }));
+    // Debe ir después de las rutas /api: captura GET /:codigo
+    app.use(redirectRouter);
 
     app.use(notFound);
     app.use(errorHandler);
