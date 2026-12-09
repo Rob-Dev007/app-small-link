@@ -8,7 +8,7 @@ const agregarUrl = async(req, res)=>{
     const { urlDestino, customUrl, descripcion } = req.body;
 
     if(!urlDestino || !checkUrl(urlDestino)){
-        return res.status(400).json({mas: 'Url es incorrecta'});
+        return res.status(400).json({msg: 'Url es incorrecta'});
     }
 
     if(customUrl){
@@ -42,8 +42,7 @@ const agregarUrl = async(req, res)=>{
         const urlGuardado = await newUrl.save();
         res.json(urlGuardado);
     } catch (error) {
-        console.log(error);
-        res.status(500).json({msg: 'Error al crear la url'});
+        throw error; // alias duplicado -> 409 desde el errorHandler
     }
 };
 
@@ -97,8 +96,7 @@ const actualizarUrl = async(req, res)=>{
         const urlActualizado = await url.save();
         return res.json(urlActualizado); 
     }catch(error){
-        console.log(error);
-        res.status(500).json({ msg: 'Error interno del servidor' });
+        throw error;
     }
 }
 
@@ -125,7 +123,7 @@ const eliminarUrl = async(req, res)=>{
 
         res.json({ msg: 'Url eliminado correctamente' });
     } catch (error) {
-        console.log(error);
+        throw error; // antes la petición quedaba colgada
     }
 }
 
@@ -169,9 +167,7 @@ const pagination = async (req, res) => {
       pageSize: safeLimit,
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ error: "Error en la búsqueda con paginación", 
-    details: error.message  });
+    throw error; // antes devolvía error.message al cliente
   }
 };
 
@@ -198,8 +194,7 @@ const createPublicUrl = async (req, res)=>{
         })
 
     }catch(error){
-        console.log(error);
-        res.status(500).json({msg: 'Error al crear url'});
+        throw error;
     }
 }
 

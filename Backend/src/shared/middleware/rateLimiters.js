@@ -3,6 +3,8 @@ import rateLimit from 'express-rate-limit';
 const opcionesBase = {
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    // En los tests se desactivan, salvo en el test que comprueba el propio límite
+    skip: () => process.env.NODE_ENV === 'test' && process.env.RATE_LIMIT !== 'on',
 };
 
 // Login y recuperación de contraseña: frena ataques de fuerza bruta

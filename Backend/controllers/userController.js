@@ -25,12 +25,12 @@ const registrar = async (req, res)=>{
             apellidos,
             correo,
             token : usuarioGuardado.token
-        })
+        }).catch((error) => console.error('Error enviando email:', error.message))
 
         // No devolver el documento completo: incluye el hash de la contraseña y el token
         res.status(201).json({ msg: 'Usuario registrado, revisa tu correo para confirmar la cuenta' });
     }catch(error){
-        console.log(error);
+        throw error; // lo responde el errorHandler central
     };
 
 };
@@ -58,7 +58,7 @@ const confirmar = async(req, res)=>{
 
         res.json({ msg: 'Usuario confirmado correctamente' });
     }catch(error){
-        console.log(error);
+        throw error; // lo responde el errorHandler central
     };
 };
 
@@ -113,11 +113,11 @@ const olvidePassword = async(req, res)=>{
             apellidos: correoExistente.apellidos,
             correo,
             token : correoExistente.token
-        })
+        }).catch((error) => console.error('Error enviando email:', error.message))
         
         res.json({ msg: 'Se ha enviado un correo con las instrucciones para recuperar tu cuenta' });
     }catch(error){
-        console.log(error);
+        throw error; // lo responde el errorHandler central
     }
 };
 
@@ -152,7 +152,7 @@ const nuevoPassword = async(req, res)=>{
         await user.save();
         res.json({ msg: 'Contraseña modificada correctamente' });
     }catch(error){
-        console.log(error);
+        throw error; // lo responde el errorHandler central
     }
 
 };
