@@ -1,6 +1,7 @@
 import checkUrl from "../helpers/checkUrl.js";
 import Url from "../server/models/Url.js";
 import mongoose from "mongoose";
+import escapeRegex from "../helpers/escapeRegex.js";
 
 const agregarUrl = async(req, res)=>{
 
@@ -84,7 +85,7 @@ const actualizarUrl = async(req, res)=>{
         }
     
         if(url.userId._id.toString() !== req.user._id.toString()){
-            return res.json({msg: 'Acción no permitida'});
+            return res.status(403).json({msg: 'Acción no permitida'});
         };
         
         //Actualizar url
@@ -117,7 +118,7 @@ const eliminarUrl = async(req, res)=>{
         }
     
         if(url.userId._id.toString() !== req.user._id.toString()){
-            return res.json({msg: 'Acción no permitida'});
+            return res.status(403).json({msg: 'Acción no permitida'});
         };
 
         await url.deleteOne();
@@ -144,7 +145,7 @@ const pagination = async (req, res) => {
 
     if(search && search.trim() !== ''){
         filter.$or = [
-                { customUrl: {$regex: search, $options: "i"} }
+                { customUrl: {$regex: escapeRegex(search.trim().slice(0, 100)), $options: "i"} }
         ]
     }
     const total = await Url.countDocuments(filter);

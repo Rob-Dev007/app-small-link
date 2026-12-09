@@ -27,7 +27,8 @@ const registrar = async (req, res)=>{
             token : usuarioGuardado.token
         })
 
-        res.json(usuarioGuardado);
+        // No devolver el documento completo: incluye el hash de la contraseña y el token
+        res.status(201).json({ msg: 'Usuario registrado, revisa tu correo para confirmar la cuenta' });
     }catch(error){
         console.log(error);
     };
