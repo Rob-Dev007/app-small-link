@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { correo, passwordNuevo } from '../../src/shared/validation/common.js';
+import { correo, passwordNuevo } from '../../shared/validation/common.js';
 
 const nombre = (campo) =>
     z.string({ error: `${campo} es obligatorio` })

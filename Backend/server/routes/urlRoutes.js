@@ -1,5 +1,5 @@
 import express from 'express';
-import CheckAuth from '../../middlewares/authMiddleware.js';
+import { requireAuth } from '../../src/modules/identity/index.js';
 import { agregarUrl, obtenerUrl, actualizarUrl, eliminarUrl, pagination } from '../../controllers/urlController.js';
 import asyncHandler from '../../src/shared/middleware/asyncHandler.js';
 import validate from '../../src/shared/middleware/validate.js';
@@ -7,7 +7,7 @@ import { crearUrlSchema, actualizarUrlSchema, idParamsSchema, listarUrlsSchema }
 
 const router = express.Router();
 
-router.use(CheckAuth);
+router.use(requireAuth);
 
 router
     .route('/')

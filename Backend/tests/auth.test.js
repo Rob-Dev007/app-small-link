@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import User from '../server/models/User.js';
+import User from '../src/modules/identity/user.model.js';
 import { api, crearUsuario, usuarioConToken } from './helpers.js';
 
 const nuevo = { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana@test.com', password: 'password123' };

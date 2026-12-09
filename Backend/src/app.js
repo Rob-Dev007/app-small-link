@@ -1,7 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import helmet from 'helmet';
-import userRoutes from '../server/routes/userRoutes.js';
+import { identityRouter } from './modules/identity/index.js';
 import urlRoutes from '../server/routes/urlRoutes.js';
 import publicRoutes from '../server/routes/publicRoutes.js';
 import { redirect } from '../controllers/urlController.js';
@@ -38,7 +38,7 @@ export const createApp = () => {
     };
 
     app.use(cors(corsOptions));
-    app.use('/api/user', userRoutes);
+    app.use('/api/user', identityRouter);
     app.use('/api/urls', urlRoutes);
 
     //Rutas públicas para las url generadas sin login
