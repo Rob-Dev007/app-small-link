@@ -8,7 +8,8 @@ import Url from '../src/modules/links/url.model.js';
 let mongo;
 
 beforeAll(async () => {
-    mongo = await MongoMemoryServer.create();
+    // Margen amplio: justo tras instalar dependencias, mongod puede tardar en arrancar
+    mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
     await mongoose.connect(mongo.getUri());
     // Crear los índices únicos (correo, alias) antes de probar duplicados
     await Promise.all([User.init(), Url.init()]);

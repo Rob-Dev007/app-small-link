@@ -25,5 +25,5 @@ export const resolverYContarClic = (codigo) =>
     Url.findOneAndUpdate(
         { $or: [{ customUrl: codigo }, { shortUrlId: codigo }] },
         { $inc: { clicks: 1 } },
-        { new: true }
+        { returnDocument: 'after' }
     );
