@@ -1,15 +1,28 @@
-import { createContext, useState, useEffect } from "react";
+import { createContext, useState, useEffect, useCallback } from "react";
 import clienteAxios from "../config/axios";
+import UseAuth from "../hooks/UseAuth";
 
 const UrlContext = createContext();
 
+const LIMITE = 8;
+
+const authConfig = () => ({
+    headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${localStorage.getItem('token')}`
+    }
+});
+
 export const UrlProvider = ({ children })=>{
 
+    const { auth } = UseAuth();
+    const usuarioId = auth?._id;
+
     const [ urlRecortada, setUrlRecortada ] = useState([]);
-    const [ alerta, setAlerta ] = useState({});
     const [ page, setPage ] = useState(1);
-    const [ limit ] = useState(8);
     const [ totalPages, setTotalPages ] = useState(1);
+    const [ total, setTotal ] = useState(0);
+    const [ cargandoUrls, setCargandoUrls ] = useState(true);
     const [ search, setSearch ] = useState('');
     const [ debounceSearch, setDebounceSearch ] = useState(search);
 
@@ -17,65 +30,53 @@ export const UrlProvider = ({ children })=>{
         const handler = setTimeout(()=>{
             setDebounceSearch(search);
             setPage(1);
-        }, 500);
-
-        return ()=>{
-            clearTimeout(handler);
-        }
+        }, 400);
+        return ()=> clearTimeout(handler);
     },[search]);
 
-    const fetchUrls = async()=>{
-             try {
-                const token = localStorage.getItem('token');
-                if(!token) return
-
-                const config = {
-                    headers:{
-                        "Content-Type" : "application/json",
-                        Authorization : `Bearer ${token}`
-                    }
-                }
-
-                const { data } = await clienteAxios.get( `/urls?page=${page}&limit=${limit}&search=${debounceSearch}`, config);
-
-                setUrlRecortada(data.urls);
-                setTotalPages(data.totalPages);
-                return data;
-            } catch (error) {
-                console.log(error);
-            }
+    const fetchUrls = useCallback(async()=>{
+        if(!usuarioId || !localStorage.getItem('token')) return;
+        try {
+            const params = new URLSearchParams({ page, limit: LIMITE, search: debounceSearch });
+            const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
+            setUrlRecortada(data.urls);
+            setTotalPages(Math.max(1, data.totalPages));
+            setTotal(data.total);
+            // Si se borró el último enlace de la última página, el backend devuelve otra página
+            if(data.currentPage && data.currentPage !== page) setPage(data.currentPage);
+            return data;
+        } catch (error) {
+            console.error(error);
+        } finally {
+            setCargandoUrls(false);
         }
+    },[usuarioId, page, debounceSearch]);
+
+    // Al cambiar de usuario (o cerrar sesión) no se deben ver los enlaces del anterior
+    useEffect(()=>{
+        setUrlRecortada([]);
+        setTotal(0);
+        setPage(1);
+        setSearch('');
+        setCargandoUrls(true);
+    },[usuarioId]);
 
     useEffect(()=>{
         fetchUrls();
-    },[page, limit, debounceSearch])
+    },[fetchUrls]);
 
+    // Al volver a la pestaña se refrescan los clics
     useEffect(()=>{
-        const onFocus = ()=>{
-            fetchUrls();
-        }
-
-        window.addEventListener('focus', onFocus);
-
-        return()=>{
-            window.removeEventListener('focus', onFocus);
-        }
-    }, [page, debounceSearch])
+        window.addEventListener('focus', fetchUrls);
+        return ()=> window.removeEventListener('focus', fetchUrls);
+    },[fetchUrls]);
 
     // Estas tres funciones no capturan errores: los propagan para que la pantalla
     // muestre el mensaje del backend (p. ej. "Alias en uso").
-    const authConfig = () => ({
-        headers: {
-            "Content-Type": "application/json",
-            Authorization: `Bearer ${localStorage.getItem('token')}`
-        }
-    });
-
     const guardarUrl = async(url)=>{
-        const { data } = await clienteAxios.post('/urls', url, authConfig());
-        // eslint-disable-next-line no-unused-vars
-        const { __v, updateAt, ...urlAlmacenado } = data;
-        setUrlRecortada((prevUrls) => [urlAlmacenado, ...prevUrls]);
+        await clienteAxios.post('/urls', url, authConfig());
+        // Se recarga la página para que el total y la paginación queden exactos
+        if(page !== 1) setPage(1); else await fetchUrls();
     };
 
     const editarUrl = async(id, urlActualizada)=>{
@@ -87,9 +88,9 @@ export const UrlProvider = ({ children })=>{
 
     const eliminarUrl = async(id)=>{
         await clienteAxios.delete(`/urls/${id}`, authConfig());
-        setUrlRecortada((prevUrls) => prevUrls.filter((url) => url._id !== id))
+        setUrlRecortada((prevUrls) => prevUrls.filter((url) => url._id !== id));
+        await fetchUrls();
     }
-
 
     return(
         <UrlContext.Provider
@@ -99,10 +100,11 @@ export const UrlProvider = ({ children })=>{
                 guardarUrl,
                 editarUrl,
                 eliminarUrl,
-                alerta,
                 page,
                 setPage,
                 totalPages,
+                total,
+                cargandoUrls,
                 search,
                 setSearch
             }}
@@ -113,4 +115,3 @@ export const UrlProvider = ({ children })=>{
 };
 
 export default UrlContext;
-

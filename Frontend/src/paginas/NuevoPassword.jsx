@@ -1,100 +1,88 @@
 import { useEffect, useState } from "react";
 import { useParams, Link } from "react-router-dom";
+import { FiLock } from "react-icons/fi";
 import Alerta from "../helpers/Alerta";
 import clienteAxios from "../config/axios";
-import UseTheme from "../hooks/UseTheme";
 import Input from "../utils/input";
-import Button from "../utils/button";
+import AuthLayout from "../components/AuthLayout";
+import Spinner from "../components/ui/Spinner";
 
 const NuevoPassword = ()=>{
-
     const [ password, setPassword ] = useState('');
-    const [ tokenValido, setTokenValido ] = useState(false);
-    const [ passwordModificado, setPasswordModificado ] = useState(false);
+    const [ estado, setEstado ] = useState('comprobando'); // comprobando | valido | invalido | listo
     const [ alerta, setAlerta ] = useState({});
+    const [ enviando, setEnviando ] = useState(false);
 
-    const { theme } = UseTheme();
-
-    const params = useParams();
-    const { token } = params;
+    const { token } = useParams();
 
     useEffect(()=>{
         const comprobarTkn = async()=>{
             try {
-                await clienteAxios(`user/olvide-password/${token}`)
-                setAlerta({
-                    msg: 'Ingresa tu nueva contraseña'
-                });
-                setTokenValido(true);
-            } catch (error) {
-                setAlerta({
-                    msg: 'Error al tratar de restablecer contraseña',
-                    error: true
-                })
-                setTokenValido(false);
+                await clienteAxios(`user/olvide-password/${token}`);
+                setEstado('valido');
+            } catch {
+                setEstado('invalido');
             }
         };
         comprobarTkn();
-    },[]);
+    },[token]);
 
     const handleSubmit = async e =>{
         e.preventDefault();
 
         if(password.length < 8){
-            setAlerta({
-                msg: 'Password debe contener minimo 8 caracteres', 
-                error: true
-            })
-            return
-        };
-
-        setPasswordModificado(true);
-
-        try{
-            const url =`user/olvide-password/${token}`;
-            const {data} = await clienteAxios.post(url, { password });
-
-            setAlerta({
-                msg: data.msg
-            })
-        }catch(error){
-            setAlerta({
-                msg: error.responde.data.msg,
-                error: true
-            })
+            setAlerta({ msg: 'La contraseña debe tener al menos 8 caracteres', error: true });
+            return;
         }
 
-    }
+        setEnviando(true);
+        try{
+            const { data } = await clienteAxios.post(`user/olvide-password/${token}`, { password });
+            setAlerta({ msg: data.msg, error: false });
+            setEstado('listo');
+        }catch(error){
+            setAlerta({
+                msg: error.response?.data?.msg || 'No se pudo cambiar la contraseña',
+                error: true
+            });
+        }finally{
+            setEnviando(false);
+        }
+    };
 
-    const handleChange = (e)=>{
-        setPassword(e.target.value);
-    }
-
-    const { msg } = alerta;
     return(
-        <div id="olvide-password/:token" className="container mx-auto p-8 grid grid-col items-center justify-center">
-        <h2 className="font-bold text-4xl text-center text-secondary my-8 md:my-12">Restablece tu contraseña</h2>
-            <div className="shadow-xl rounded-xl px-4 py-8 gap-2">
-                { msg && <Alerta 
-                    alerta = { alerta }
-                />}
-                { tokenValido &&(
-                    <>
-                        <form 
-                        onSubmit={ handleSubmit }
-                        className="flex flex-col w-full gap-4 my-24">
-                           <Input label={"Nueva contraseña"} type={"password"} name={"password"} value={ password } changeEvent={ handleChange } placeholder={"Ingresa tu nueva contraseña"}/>
-                            <Button type={"submit"} className="block text-center mt-3 text-lg rounded-full border-4 p-2 hover:bg-gradient-to-r from-secondary to-accent hover:text-white transition-all duration-500 transform ease-out font-bold my-2">Restablecer contraseña</Button>
-                        </form>
-                        { passwordModificado && 
-                        <Link to='/login' className="block text-center my-1 text-lg rounded-full border-4 p-2 hover:bg-slate-500 hover:text-white transition-all duration-500 transform ease-out"><strong>Inicia sesión</strong></Link> 
-                        } 
-                    </>
-                )}   
-            </div>   
-        </div>
-    )
+        <AuthLayout titulo="Crea una contraseña nueva" subtitulo="Elige una contraseña que no uses en otros sitios.">
+            { estado === 'comprobando' && (
+                <div className="flex justify-center py-8 text-primary dark:text-primary-light"><Spinner className="h-6 w-6" /></div>
+            )}
 
+            { estado === 'invalido' && (
+                <div className="space-y-5">
+                    <Alerta alerta={{ msg: 'Este enlace no es válido o ya se usó. Pide uno nuevo.', error: true }} />
+                    <Link to="/olvide-password" className="btn-primary w-full py-3">Pedir un enlace nuevo</Link>
+                </div>
+            )}
+
+            { estado === 'valido' && (
+                <form onSubmit={ handleSubmit } noValidate className="space-y-5">
+                    <Input label="Contraseña nueva" type="password" name="password" value={ password }
+                        onChange={ e => { setPassword(e.target.value); if(alerta.msg) setAlerta({}); } }
+                        placeholder="Mínimo 8 caracteres" icon={ FiLock } autoComplete="new-password" autoFocus />
+                    <Alerta alerta={ alerta } />
+                    <button type="submit" disabled={ enviando } className="btn-primary w-full py-3">
+                        { enviando ? <><Spinner /> Guardando…</> : 'Guardar contraseña' }
+                    </button>
+                </form>
+            )}
+
+            { estado === 'listo' && (
+                <div className="space-y-5">
+                    <Alerta alerta={ alerta } />
+                    <Link to="/login" className="btn-primary w-full py-3">Iniciar sesión</Link>
+                </div>
+            )}
+        </AuthLayout>
+    )
 };
 
-export default NuevoPassword; 
+export default NuevoPassword;

@@ -1,25 +1,24 @@
-import Button from "../utils/button";
+import { FiChevronLeft, FiChevronRight } from "react-icons/fi";
 import useUrl from "../hooks/useUrl";
 
 const Pagination = ()=>{
-    
     const { page, setPage, totalPages } = useUrl();
 
-    const handleNext = ()=>{
-        if(page < totalPages) setPage(page + 1)
-    }
+    if(totalPages <= 1) return null;
 
-    const handlePrev = ()=>{
-        if(page > 1) setPage(page - 1)
-    }
-    
     return(
-        <div className="flex gap-2 items-center justify-center m-6 mb-12">
-                <Button disabled={page === 1} className="flex items-center justify-center bg-cyan-600 p-2 text-white rounded-md text-sm hover:bg-cyan-500 transform duration-500 ease-out cursor-pointer backdrop-blur-md rounded-2xl shadow-lg" handleClick={()=>setPage(handlePrev)}>Prev</Button>
-                <strong>Pág: {page} de {totalPages} páginas</strong>
-                <Button className="flex items-center justify-center bg-cyan-600 p-2 text-white rounded-md text-sm hover:bg-cyan-500 transform duration-500 ease-out cursor-pointer backdrop-blur-md rounded-2xl shadow-lg" disabled={page === totalPages} handleClick={handleNext}>Next</Button>
-        </div>
+        <nav aria-label="Paginación" className="mt-8 flex items-center justify-between gap-4">
+            <button type="button" className="btn-secondary" disabled={ page <= 1 } onClick={ ()=> setPage(page - 1) }>
+                <FiChevronLeft /> Anterior
+            </button>
+            <p className="text-sm text-slate-500 dark:text-zinc-400">
+                Página <strong className="text-slate-900 dark:text-white">{ page }</strong> de { totalPages }
+            </p>
+            <button type="button" className="btn-secondary" disabled={ page >= totalPages } onClick={ ()=> setPage(page + 1) }>
+                Siguiente <FiChevronRight />
+            </button>
+        </nav>
     )
-}
+};
 
 export default Pagination;

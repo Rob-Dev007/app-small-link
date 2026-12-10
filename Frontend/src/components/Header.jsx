@@ -1,188 +1,86 @@
-import { FaGithub, FaLink, FaSun, FaMoon, FaDesktop } from "react-icons/fa";
-import { Link } from "react-router-dom";
-import UseTheme from "../hooks/UseTheme";
 import { useState } from "react";
-import { motion, AnimatePresence } from "framer-motion";
-import ThemeDropdown from "../utils/themeDropDown";
+import { Link } from "react-router-dom";
+import { FiGithub, FiMenu, FiX } from "react-icons/fi";
+import Logo from "./ui/Logo";
+import ThemeToggle from "./ui/ThemeToggle";
+import UseAuth from "../hooks/UseAuth";
+import { REPO_URL } from "../config/enlaces";
+
+const SECCIONES = [
+  { href: "/#como-funciona", texto: "Cómo funciona" },
+  { href: "/#funciones", texto: "Funciones" },
+  { href: "/#planes", texto: "Sin cuenta vs. con cuenta" },
+];
 
 const Header = () => {
-  const [open, setOpen] = useState(false);
-
-  const toggleMenu = () => setOpen((prev) => !prev);
-
-  const { theme, detectSystem, darkTheme, lightTheme } = UseTheme();
-
-  // Variantes para el stagger
-  const menuVariants = {
-    hidden: { opacity: 0 },
-    visible: {
-      opacity: 1,
-      transition: { staggerChildren: 0.2, delayChildren: 0.2 },
-    },
-  };
-
-  const itemVariants = {
-    hidden: { opacity: 0, y: 20 },
-    visible: { opacity: 1, y: 0 },
-  };
+  const [abierto, setAbierto] = useState(false);
+  const { auth } = UseAuth();
+  const conSesion = Boolean(auth?._id);
+  const cerrar = () => setAbierto(false);
 
   return (
-    <header>
-      <nav
-        className={`bg-gradient-to-r from-indigo-400 to-indigo-500 h-8 w-full flex justify-between items-center py-8 px-3 md:p-8 text-white`}
-      >
-        {/* Logo */}
-        <div className="flex items-center gap-3">
-          <Link to="/">
-            <p className="font-bold text-lg">Small-link</p>
-          </Link>
-          <FaLink />
+    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-lg dark:border-zinc-800/80 dark:bg-zinc-950/80">
+      <nav className="container-app flex h-16 items-center justify-between gap-4" aria-label="Principal">
+        <Logo />
+
+        <div className="hidden items-center gap-1 md:flex">
+          {SECCIONES.map((s) => (
+            <a key={s.href} href={s.href} className="btn-ghost px-3 py-2 font-medium">
+              {s.texto}
+            </a>
+          ))}
         </div>
 
-        {/* Desktop Menu */}
-        <div className="hidden md:flex md:justify-between gap-5 items-center">
-          <Link
-            to="/login"
-            className="font-bold text-sm md:text-lg hover:text-cyan-300"
-          >
-            Inicia sesión
-          </Link>
-          <Link
-            to="/registrar"
-            className="font-bold text-sm md:text-lg hover:text-cyan-300"
-          >
-            Registrate
-          </Link>
-          <a
-            href="https://github.com/Rob-Dev007/AppWebUrlShortener"
-            target="_blank"
-            rel="noreferrer"
-            className="hover:text-cyan-300"
-          >
-            <FaGithub size={20} />
+        <div className="hidden items-center gap-2 md:flex">
+          <ThemeToggle />
+          <a href={REPO_URL} target="_blank" rel="noreferrer" className="btn-icon" aria-label="Código en GitHub">
+            <FiGithub className="h-4 w-4" />
           </a>
-
-          {/* Theme dropdown */}
-          <h3 className="flex items-center gap-1 font-bold text-sm md:text-lg">
-            Tema
-            <span>
-              <ThemeDropdown />
-            </span>
-          </h3>
+          {conSesion ? (
+            <Link to="/dashboard" className="btn-primary">Ir al panel</Link>
+          ) : (
+            <>
+              <Link to="/login" className="btn-ghost">Iniciar sesión</Link>
+              <Link to="/registrar" className="btn-primary">Crear cuenta</Link>
+            </>
+          )}
         </div>
 
-        {/* Mobile Hamburger */}
-        <div className="md:hidden flex items-center">
-          <button
-            onClick={toggleMenu}
-            className="relative z-50 w-8 h-8 flex flex-col justify-between items-center"
-          >
-            <span
-              className={`h-1 w-full bg-white rounded transition-transform ${
-                open ? "rotate-45 translate-y-3" : ""
-              }`}
-            />
-            <span
-              className={`h-1 w-full bg-white rounded ${
-                open ? "opacity-0" : "opacity-100"
-              }`}
-            />
-            <span
-              className={`h-1 w-full bg-white rounded transition-transform ${
-                open ? "-rotate-45 -translate-y-3" : ""
-              }`}
-            />
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn-icon md:hidden"
+          onClick={() => setAbierto((v) => !v)}
+          aria-expanded={abierto}
+          aria-controls="menu-movil"
+          aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
+        >
+          {abierto ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+        </button>
       </nav>
 
-      {/* Mobile Overlay Menu con stagger */}
-      <AnimatePresence>
-        {open && (
-          <motion.div
-            initial={{ scale: 0, rotate: -90, opacity: 0 }}
-            animate={{ scale: 1, rotate: 0, opacity: 1 }}
-            exit={{ scale: 0, rotate: 90, opacity: 0 }}
-            transition={{ duration: 0.5, ease: "easeInOut" }}
-            className={`lg:hidden fixed inset-0 z-40 flex flex-col items-center justify-center text-white ${
-              theme === "dark" ? "bg-stone-900" : "bg-indigo-500"
-            }`}
-          >
-            <motion.div
-              variants={menuVariants}
-              initial="hidden"
-              animate="visible"
-              exit="hidden"
-              className="flex flex-col gap-6"
-            >
-              <motion.div variants={itemVariants}>
-                <Link
-                  to="/login"
-                  onClick={toggleMenu}
-                  className="text-2xl font-bold hover:text-cyan-300"
-                >
-                  Inicia sesión
-                </Link>
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <Link
-                  to="/registrar"
-                  onClick={toggleMenu}
-                  className="text-2xl font-bold hover:text-cyan-300"
-                >
-                  Regístrate
-                </Link>
-              </motion.div>
-
-              <motion.div variants={itemVariants}>
-                <a
-                  href="https://github.com/Rob-Dev007/AppWebUrlShortener"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="text-2xl hover:text-cyan-300"
-                >
-                  <FaGithub />
-                </a>
-              </motion.div>
-
-              {/* Theme buttons inside mobile menu */}
-              <motion.div
-                variants={itemVariants}
-                className="flex flex-col gap-4 mt-6"
-              >
-                <button
-                  onClick={() => {
-                    lightTheme();
-                    toggleMenu();
-                  }}
-                  className="flex items-center gap-2 text-xl hover:text-cyan-300"
-                >
-                  <FaSun /> Light
-                </button>
-                <button
-                  onClick={() => {
-                    darkTheme();
-                    toggleMenu();
-                  }}
-                  className="flex items-center gap-2 text-xl hover:text-cyan-300"
-                >
-                  <FaMoon /> Dark
-                </button>
-                <button
-                  onClick={() => {
-                    detectSystem();
-                    toggleMenu();
-                  }}
-                  className="flex items-center gap-2 text-xl hover:text-cyan-300"
-                >
-                  <FaDesktop /> System
-                </button>
-              </motion.div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {abierto && (
+        <div id="menu-movil" className="animate-fade-up border-t border-slate-200 dark:border-zinc-800 md:hidden">
+          <div className="container-app flex flex-col gap-1 py-4">
+            {SECCIONES.map((s) => (
+              <a key={s.href} href={s.href} onClick={cerrar} className="btn-ghost justify-start">
+                {s.texto}
+              </a>
+            ))}
+            <div className="my-2 flex items-center justify-between px-4">
+              <span className="text-sm text-slate-500 dark:text-zinc-400">Tema</span>
+              <ThemeToggle />
+            </div>
+            {conSesion ? (
+              <Link to="/dashboard" onClick={cerrar} className="btn-primary">Ir al panel</Link>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link to="/login" onClick={cerrar} className="btn-secondary">Iniciar sesión</Link>
+                <Link to="/registrar" onClick={cerrar} className="btn-primary">Crear cuenta</Link>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </header>
   );
 };

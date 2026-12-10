@@ -22,10 +22,12 @@ export const confirmDelete = async ({title, text, icon, cancelButton = true}) =>
     text: text,
     icon: icon,
     showCancelButton: cancelButton,
-    confirmButtonColor: "#06b6d4",
-    cancelButtonColor: "#dc2626",
+    confirmButtonColor: "#dc2626",
+    cancelButtonColor: "#64748b",
     confirmButtonText: "Sí, eliminar",
     cancelButtonText: "Cancelar",
+    reverseButtons: true,
+    focusCancel: true,
   });
 
   return result;

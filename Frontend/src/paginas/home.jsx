@@ -1,211 +1,269 @@
-import { Link } from "react-router-dom";
-import { FaDatabase, FaLink } from "react-icons/fa";
 import { useState } from "react";
-import { FaClipboard, FaPaste, FaMagic, FaShareAlt } from "react-icons/fa";
-import Alerta from "../helpers/Alerta"
+import { Link } from "react-router-dom";
+import {
+    FiArrowRight, FiBarChart2, FiCheck, FiClipboard, FiClock, FiEdit3,
+    FiExternalLink, FiGithub, FiLink2, FiSearch, FiShield, FiTag, FiX,
+} from "react-icons/fi";
+import Alerta from "../helpers/Alerta";
 import clienteAxios from "../config/axios";
-import Input from "../utils/input";
-import Button from "../utils/button";
-import { ImStatsBars } from "react-icons/im";
-import Step from "../utils/step";
-import CardService from "../utils/cardService";
-import Stats from "../components/stats";
-import ReviewsSlider from "../components/reviews";
 import checkUrl from "../helpers/checkUrl";
-import { showAlert } from "../helpers/toast";
+import Spinner from "../components/ui/Spinner";
+import { toast } from "../helpers/toast";
+import { REPO_URL } from "../config/enlaces";
+
+const PASOS = [
+    { titulo: 'Pega tu enlace', texto: 'Copia la dirección larga que quieres compartir y pégala en el campo.' },
+    { titulo: 'Acórtalo', texto: 'Obtienes al instante un enlace corto. Con cuenta, además eliges el alias.' },
+    { titulo: 'Compártelo', texto: 'Úsalo en redes, mensajes o tu CV. Cada visita suma un clic en tu panel.' },
+];
+
+const FUNCIONES = [
+    { Icono: FiTag, titulo: 'Alias personalizado', texto: 'Cambia el código aleatorio por algo legible, como /mi-portafolio.' },
+    { Icono: FiBarChart2, titulo: 'Contador de clics', texto: 'Mira cuántas veces se ha abierto cada enlace desde tu panel.' },
+    { Icono: FiEdit3, titulo: 'Edita cuando quieras', texto: 'Cambia el destino, el alias o la descripción sin crear un enlace nuevo.' },
+    { Icono: FiSearch, titulo: 'Búsqueda rápida', texto: 'Encuentra cualquier enlace por su alias en segundos.' },
+    { Icono: FiShield, titulo: 'Solo enlaces seguros', texto: 'Solo se aceptan direcciones http y https, y hay límites contra el abuso.' },
+    { Icono: FiGithub, titulo: 'Código abierto', texto: 'Todo el código está publicado en GitHub para revisarlo o colaborar.' },
+];
+
+const COMPARATIVA = [
+    { texto: 'Acortar enlaces', libre: true, cuenta: true },
+    { texto: 'Duración del enlace', libre: '24 horas', cuenta: 'Sin caducidad' },
+    { texto: 'Alias personalizado', libre: false, cuenta: true },
+    { texto: 'Contador de clics', libre: false, cuenta: true },
+    { texto: 'Editar y eliminar', libre: false, cuenta: true },
+];
+
+const Valor = ({ v })=>{
+    if(v === true) return <FiCheck aria-label="Sí" className="mx-auto h-5 w-5 text-emerald-500" />;
+    if(v === false) return <FiX aria-label="No" className="mx-auto h-5 w-5 text-slate-300 dark:text-zinc-600" />;
+    return <span className="text-sm font-medium">{ v }</span>;
+};
 
 const Home = ()=>{
-
     const [ urlDestino, setUrlDestino ] = useState('');
     const [ shortUrl, setShortUrl ] = useState('');
     const [ alerta, setAlerta ] = useState({});
     const [ loading, setLoading ] = useState(false);
+    const [ copiado, setCopiado ] = useState(false);
 
-    const MIN_LOADING_TIME = 400; //Tiempo de espera para mostrar la respuesta del backend
+    const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
+    const redirectUrl = `${BACKEND_URL}/${shortUrl}`;
 
     const handleSubmit = async e=>{
         e.preventDefault();
 
-        if(!urlDestino){
-            setAlerta({
-                msg: '¡ERROR! Url necesario.',
-                error: true
-            })
+        if(!urlDestino.trim()){
+            setAlerta({ msg: 'Pega un enlace para acortarlo', error: true });
             return;
         }
-
         if(!checkUrl(urlDestino)){
-            setAlerta({
-                msg: 'La url no es válida',
-                error: true
-                })
-                return; 
-            }
+            setAlerta({ msg: 'El enlace debe empezar por http:// o https://', error: true });
+            return;
+        }
 
         setAlerta({});
         setLoading(true);
-        
-        const startTime = Date.now();
-
         try {
-            const { data } = await clienteAxios.post('/public/shorten', { urlDestino } );
-                setShortUrl(data.shortUrl);
+            const { data } = await clienteAxios.post('/public/shorten', { urlDestino: urlDestino.trim() });
+            setShortUrl(data.shortUrl);
+            setCopiado(false);
         } catch (error) {
             setAlerta({
-                msg: error.response?.data?.msg,
+                msg: error.response?.data?.msg || 'No se pudo acortar el enlace. Inténtalo de nuevo.',
                 error: true
-            })
-        }
-        finally {
-            const elapsed = Date.now() - startTime;
-            const remaining = Math.max(0, MIN_LOADING_TIME - elapsed); //Operación para obtener tiempo de espera de respuesta del backend
-
-            setTimeout(()=>{
-                setLoading(false);
-            }, remaining)
+            });
+        } finally {
+            setLoading(false);
         }
     };
 
-    const BACKEND_URL = import.meta.env.VITE_BACKEND_URL;
-
-    const redirectUrl = `${BACKEND_URL}/${shortUrl}`;
-
-    const copyLink = ()=>{
-        navigator.clipboard.writeText(redirectUrl)
-        .then(()=> showAlert({
-        icon: 'success',
-        title: 'Enlace copiado correctamente',
-        text: 'Enlace copiado al portapapeles con éxito'
-        }))
-        .catch((error) => console.log('Error al copiar el enlace', error))
-    }
-
-    const { msg }= alerta
+    const copyLink = async ()=>{
+        try {
+            await navigator.clipboard.writeText(redirectUrl);
+            setCopiado(true);
+            toast({ icon: 'success', title: 'Enlace copiado' });
+            setTimeout(()=> setCopiado(false), 2500);
+        } catch {
+            toast({ icon: 'error', title: 'No se pudo copiar el enlace' });
+        }
+    };
 
     const changeEvent = (e)=>{
-        const value = e.target.value;
-        setUrlDestino(value);
-
-        if(value.trim() !== ''){
-            setAlerta({});
-            return;
-        }
-    }
+        setUrlDestino(e.target.value);
+        if(alerta.msg) setAlerta({});
+    };
 
     return(
-        <div className="flex flex-col items-center justify-center min-h-screen mt-12 mx-auto ">
-            <div className="flex-1 mx-1">
-                <h1 className="text-3xl lg:text-5xl bold text-center mb-4 bg-gradient-to-r from-indigo-400 via-blue-500 to-cyan-600 bg-clip-text text-transparent">
-                    Small-link <span className="font-semibold">acortador de enlaces</span>
-                </h1>
-                <h2 className="text-lg sm:text-xl md:text-2xl lg:text-3xl text-center mx-4 my-8 sm:my-12">
-                    Aplicación web diseñada para acortar enlaces, regístrate para almacenar y administrar tus enlaces
-                </h2>
-                <h3 className="text-xl text-center font-bold">Es seguro y facil de usarlo</h3>
-                <div className="grid grid-cols-2 lg:grid-rows-1 lg:grid-cols-4 justify-items-center gap-6 mt-10 text-lg lg:text-xl text-gray-400 w-full">
-                    <span>🔒 Sin spam</span>
-                    <span>⚡ Rápido</span>
-                    <span>🌍 Open source</span>
-                    <span>📊 Estadísticas</span>
+        <>
+            {/* Hero */}
+            <section className="relative overflow-hidden">
+                <div aria-hidden="true" className="pointer-events-none absolute inset-0 -z-10">
+                    <div className="absolute left-1/2 top-[-10rem] h-[32rem] w-[56rem] -translate-x-1/2 rounded-full bg-gradient-to-r from-primary/25 via-indigo-400/20 to-secondary/25 blur-3xl dark:from-primary/30 dark:to-secondary/20" />
+                    <div className="absolute inset-0 bg-[linear-gradient(to_right,rgba(100,116,139,0.08)_1px,transparent_1px),linear-gradient(to_bottom,rgba(100,116,139,0.08)_1px,transparent_1px)] bg-[size:48px_48px] [mask-image:radial-gradient(ellipse_at_top,black_30%,transparent_70%)]" />
                 </div>
 
-                <div className="grid md:grid-cols-3 gap-x-8 gap-y-4 my-12 mx-4">
-                    <Step title="1. Pega tu enlace" icon={FaPaste} />
-                    <Step title="2. Acórtalo" icon={FaMagic} />
-                    <Step title="3. Compártelo" icon={FaShareAlt} />
-                </div>
-            </div>
-            <div className="md:max-w-[440px] lg:max-w-[620px] w-full mt-3">
-                <p className="text-sm text-gray-500 text-center mb-3">
-                    Pega cualquier enlace y acortalo en segundos
-                </p>
-                <form onSubmit={ handleSubmit }>
-                    <Input type={ "url" } value={ urlDestino } changeEvent={ changeEvent } placeholder= "Ej: https://www.youtube.com/watch?v=..." />
-                    <div className="flex justify-end mt-3 md:mt-2 mx-2 gap-8">
-                        <Button 
-                        disabled={loading} 
-                        type={ "submit" } 
-                        className={`${loading ? 'opacity-50 cursor-not-allowed' : 'opacity-100' } flex items-center justify-center bg-cyan-600 md:p-4 p-3 text-white rounded-lg font-bold text-sm lg:text-lg hover:bg-cyan-500 transform duration-500 ease-out cursor-pointer backdrop-blur-md rounded-2xl shadow-lg`}>{loading ? (
-                            <>
-                                <span className="animate-spin h-4 w-4 border-2 border-white border-t-transparent rounded-full" ></span>
-                                Procesando...
-                            </>
+                <div className="container-app pb-20 pt-16 text-center sm:pt-24 lg:pb-28">
+                    <p className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-white/70 px-3 py-1 text-xs font-medium text-slate-600 backdrop-blur dark:border-zinc-800 dark:bg-zinc-900/70 dark:text-zinc-300">
+                        <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
+                        Gratis · Sin registro · Código abierto
+                    </p>
+                    <h1 className="mx-auto mt-6 max-w-3xl text-4xl font-extrabold tracking-tight sm:text-5xl lg:text-6xl">
+                        Enlaces cortos,{" "}
+                        <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent">claros y bajo tu control</span>
+                    </h1>
+                    <p className="mx-auto mt-6 max-w-2xl text-lg text-slate-600 dark:text-zinc-400">
+                        Pega un enlace largo y compártelo en segundos. Crea una cuenta para guardarlo, ponerle un alias y ver cuántas personas lo abren.
+                    </p>
 
-                        )  :  ( 'Acorta el url') }
-                        </Button>
+                    {/* Acortador */}
+                    <div className="mx-auto mt-10 max-w-2xl text-left">
+                        <form onSubmit={ handleSubmit } noValidate className="card flex flex-col gap-2 p-2 shadow-lg shadow-slate-200/60 dark:shadow-black/40 sm:flex-row">
+                            <label htmlFor="url-publica" className="sr-only">Enlace a acortar</label>
+                            <div className="relative flex-1">
+                                <FiLink2 aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 h-5 w-5 -translate-y-1/2 text-slate-400" />
+                                <input
+                                    id="url-publica"
+                                    type="url"
+                                    inputMode="url"
+                                    value={ urlDestino }
+                                    onChange={ changeEvent }
+                                    placeholder="https://ejemplo.com/un-enlace-muy-largo"
+                                    className="h-12 w-full rounded-xl bg-transparent pl-12 pr-4 text-base outline-none placeholder:text-slate-400 dark:placeholder:text-zinc-500"
+                                />
+                            </div>
+                            <button type="submit" disabled={ loading } className="btn-primary h-12 px-6 text-base">
+                                { loading ? <><Spinner /> Acortando…</> : <>Acortar <FiArrowRight /></> }
+                            </button>
+                        </form>
+
+                        <div className="mt-3 space-y-3">
+                            <Alerta alerta={ alerta } />
+
+                            { shortUrl && !loading && (
+                                <div className="card flex animate-fade-up flex-col gap-3 p-4 sm:flex-row sm:items-center">
+                                    <div className="min-w-0 flex-1">
+                                        <p className="text-xs font-medium text-slate-500 dark:text-zinc-400">Tu enlace corto</p>
+                                        <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" className="link block truncate text-lg">
+                                            { redirectUrl.replace(/^https?:\/\//, '') }
+                                        </a>
+                                    </div>
+                                    <div className="flex gap-2">
+                                        <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" className="btn-secondary" aria-label="Abrir enlace">
+                                            <FiExternalLink />
+                                        </a>
+                                        <button type="button" onClick={ copyLink } className={ copiado ? 'btn bg-emerald-600 text-white' : 'btn-primary' }>
+                                            { copiado ? <><FiCheck /> Copiado</> : <><FiClipboard /> Copiar</> }
+                                        </button>
+                                    </div>
+                                </div>
+                            )}
+
+                            <p className="text-center text-sm text-slate-500 dark:text-zinc-400">
+                                <FiClock aria-hidden="true" className="mr-1.5 inline h-3.5 w-3.5 -translate-y-px" />
+                                Los enlaces sin cuenta caducan a las 24 h.{" "}
+                                <Link to="/registrar" className="link">Crea una cuenta</Link> para conservarlos.
+                            </p>
+                        </div>
                     </div>
-                </form>
-                <div className="flex justify-center mt-4">
-                    {msg && <Alerta 
-                        alerta={ alerta }
-                    />}
                 </div>
-               {loading && (
-                    <div className="flex flex-col lg:flex-row w-full justify-center items-center gap-3 mt-4 md:mt-3 animate-pulse">
-                        <div className="h-4 w-24 bg-gray-400/50 rounded" />
-                        <div className="h-4 w-56 bg-gray-400/50 rounded" />
-                        <div className="h-8 w-8 bg-gray-400/50 rounded-md" />
+            </section>
+
+            {/* Cómo funciona */}
+            <section id="como-funciona" className="scroll-mt-20 border-y border-slate-200 bg-white py-20 dark:border-zinc-800 dark:bg-zinc-900/40">
+                <div className="container-app">
+                    <div className="mx-auto max-w-2xl text-center">
+                        <p className="eyebrow">Cómo funciona</p>
+                        <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Tres pasos y listo</h2>
                     </div>
-                )}
-                {!loading && shortUrl && (
-                <div className="flex flex-col lg:flex-row w-full justify-center gap-3 mt-4 md:mt-3 items-center">
-                    <p className="text-sm lg:text-base">URL acortada:</p>
-                        <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" className="max-w-[260px] sm:max-w-sm truncate font-semibold text-blue-600"><strong>{ shortUrl }</strong></a>
-                        <button 
-                        className="bg-green-500 h-8 w-8 flex justify-center items-center rounded-md"
-                        onClick={ copyLink }
-                        ><FaClipboard /></button>
+                    <ol className="mt-12 grid gap-6 md:grid-cols-3">
+                        { PASOS.map((paso, i)=>(
+                            <li key={ paso.titulo } className="relative rounded-2xl border border-slate-200 p-6 dark:border-zinc-800">
+                                <span className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-lg font-bold text-primary dark:bg-primary-light/10 dark:text-primary-light">
+                                    { i + 1 }
+                                </span>
+                                <h3 className="mt-4 text-lg font-semibold">{ paso.titulo }</h3>
+                                <p className="mt-2 text-slate-600 dark:text-zinc-400">{ paso.texto }</p>
+                            </li>
+                        ))}
+                    </ol>
                 </div>
-                )}
-            </div>
+            </section>
 
-            <div className="flex w-full justify-center items-center flex-1">
-                <Link to="/login" className="btn">Gestiona tus enlaces</Link>
-                <a href="https://github.com/Rob-Dev007/AppWebUrlShortener" 
-                className="btn"
-                target="_blank">Colabora en código abierto</a>
-            </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-3 bg-gradient-to-br from-cyan-500 via-transparent to-indigo-400 w-full my-8 py-6 p-3 
-            justify-items-center">
-                <CardService 
-                    title="Guarda tus enlaces"
-                    description="Crea tu cuenta y podras guardar y gestionar los enlaces, accede cuando quieras.">
-                    <FaDatabase className="text-xl md:text-6xl"/>
-                </CardService>
-                <CardService
-                    title="Personaliza tus enlaces"
-                    description="Puedes crear un alias específico a tus urls, personalizalo a tu gusto.">
-                        <FaLink className="text-xl md:text-6xl"/>
-                </CardService>
-                <CardService
-                    title="Gestiona tus enlaces"
-                    description="Edita o elimina tus enlaces, contabiliza las veces visitadas a la url.">
-                        <ImStatsBars className="text-xl md:text-6xl"/>
-                </CardService>
-            </div>
-            <Stats />
-            <div className="overflow-hidden w-full">
-                 <div className="lg:max-w-6xl  mx-auto">
-                <ReviewsSlider />
-            </div>
-            </div>
-           
-            <div className="text-center my-8">
-                <h3 className="text-2xl text-cyan-500 font-bold mb-4">
-                    Empieza gratis hoy mismo, lleva el control total de tus enlaces
-                </h3>
-                <p className="text-gray-500 mb-6">
-                    Regístrate y gestiona todos tus enlaces desde un solo panel
-                </p>
-                <Link to="/registrar" className="btn">
-                    Crear cuenta gratis
-                </Link>
-            </div>
+            {/* Funciones */}
+            <section id="funciones" className="scroll-mt-20 py-20">
+                <div className="container-app">
+                    <div className="mx-auto max-w-2xl text-center">
+                        <p className="eyebrow">Funciones</p>
+                        <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Todo lo que necesitas para tus enlaces</h2>
+                        <p className="mt-4 text-slate-600 dark:text-zinc-400">Sin anuncios ni pasos de más. Solo las herramientas útiles.</p>
+                    </div>
+                    <div className="mt-12 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                        { FUNCIONES.map(({ Icono, titulo, texto })=>(
+                            <div key={ titulo } className="card p-6 transition hover:-translate-y-0.5 hover:shadow-md">
+                                <span className="flex h-11 w-11 items-center justify-center rounded-xl bg-gradient-to-br from-primary to-secondary text-white">
+                                    <Icono className="h-5 w-5" />
+                                </span>
+                                <h3 className="mt-4 font-semibold">{ titulo }</h3>
+                                <p className="mt-2 text-sm text-slate-600 dark:text-zinc-400">{ texto }</p>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            </section>
 
+            {/* Sin cuenta vs con cuenta */}
+            <section id="planes" className="scroll-mt-20 pb-20">
+                <div className="container-app">
+                    <div className="mx-auto max-w-2xl text-center">
+                        <p className="eyebrow">Sin cuenta vs. con cuenta</p>
+                        <h2 className="mt-2 text-3xl font-bold tracking-tight sm:text-4xl">Las dos opciones son gratis</h2>
+                    </div>
+                    <div className="card mx-auto mt-12 max-w-3xl overflow-hidden">
+                        <table className="w-full text-left">
+                            <thead>
+                                <tr className="border-b border-slate-200 dark:border-zinc-800">
+                                    <th scope="col" className="p-4 text-sm font-medium text-slate-500 dark:text-zinc-400 sm:px-6"><span className="sr-only">Característica</span></th>
+                                    <th scope="col" className="p-4 text-center font-semibold">Sin cuenta</th>
+                                    <th scope="col" className="bg-primary/5 p-4 text-center font-semibold text-primary dark:bg-primary-light/10 dark:text-primary-light">Con cuenta</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                { COMPARATIVA.map(fila => (
+                                    <tr key={ fila.texto } className="border-b border-slate-100 last:border-0 dark:border-zinc-800/70">
+                                        <th scope="row" className="p-4 text-sm font-medium sm:px-6">{ fila.texto }</th>
+                                        <td className="p-4 text-center"><Valor v={ fila.libre } /></td>
+                                        <td className="bg-primary/5 p-4 text-center dark:bg-primary-light/10"><Valor v={ fila.cuenta } /></td>
+                                    </tr>
+                                ))}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </section>
 
-        </div>
+            {/* Llamada final */}
+            <section className="pb-24">
+                <div className="container-app">
+                    <div className="relative overflow-hidden rounded-3xl bg-gradient-to-br from-primary via-indigo-600 to-secondary px-6 py-14 text-center text-white sm:px-12">
+                        <div aria-hidden="true" className="absolute -right-20 -top-20 h-64 w-64 rounded-full bg-white/10 blur-2xl" />
+                        <h2 className="relative text-3xl font-bold tracking-tight sm:text-4xl">Empieza a ordenar tus enlaces hoy</h2>
+                        <p className="relative mx-auto mt-4 max-w-xl text-white/80">
+                            Crea tu cuenta gratis y gestiona todos tus enlaces desde un solo panel.
+                        </p>
+                        <div className="relative mt-8 flex flex-col justify-center gap-3 sm:flex-row">
+                            <Link to="/registrar" className="btn bg-white px-6 py-3 text-base text-primary hover:bg-slate-100">
+                                Crear cuenta gratis <FiArrowRight />
+                            </Link>
+                            <a href={ REPO_URL } target="_blank" rel="noreferrer" className="btn border border-white/30 px-6 py-3 text-base text-white hover:bg-white/10">
+                                <FiGithub /> Ver en GitHub
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </>
     )
-
 };
 
 export default Home;
