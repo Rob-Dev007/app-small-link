@@ -19,10 +19,10 @@ const RutaProtegida = ()=>{
     if(!auth?._id) return <Navigate to="/login" replace />;
 
     return (
-        <div className="relative isolate flex min-h-screen flex-col">
+        <div className="relative isolate flex min-h-screen flex-col lg:pl-72">
             <FondoPanel />
             <DashboardHeader />
-            <main className="container-app flex-1 pb-20 pt-8 sm:pt-12">
+            <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-20 pt-8 sm:px-6 sm:pt-12 lg:px-10">
                 <Outlet />
             </main>
         </div>

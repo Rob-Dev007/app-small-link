@@ -1,61 +1,97 @@
-import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
-import { FiLink, FiLogOut } from "react-icons/fi";
+import { useCallback, useEffect, useState } from "react";
+import { createPortal } from "react-dom";
+import { useLocation } from "react-router-dom";
+import { FiX } from "react-icons/fi";
 import Logo from "./ui/Logo";
-import ThemeToggle from "./ui/ThemeToggle";
+import SidebarContent from "./dashboard/SidebarContent";
 import UseAuth from "../hooks/UseAuth";
+import useUrl from "../hooks/useUrl";
 
-const iniciales = ({ nombres = '', apellidos = '' })=>
-    `${nombres.trim()[0] || ''}${apellidos.trim()[0] || ''}`.toUpperCase() || '?';
+const fondoBarra = "bg-white/70 backdrop-blur-2xl dark:bg-zinc-950/70";
 
+// Barra lateral del panel: fija en escritorio (lg) y cajón con fundido en móvil/tablet
 const DashboardHeader = ()=>{
     const { auth, cerrarSesion } = UseAuth();
+    const { resumen } = useUrl();
+    const [ abierto, setAbierto ] = useState(false);
+    const cerrar = useCallback(()=> setAbierto(false), []);
+    const { pathname, search } = useLocation();
 
-    // Igual que en la home: transparente arriba, difuminado al hacer scroll
-    const [ conScroll, setConScroll ] = useState(false);
+    useEffect(()=> cerrar(), [pathname, search, cerrar]);
+
     useEffect(()=>{
-        const alMover = ()=> setConScroll(window.scrollY > 8);
-        alMover();
-        window.addEventListener('scroll', alMover, { passive: true });
-        return ()=> window.removeEventListener('scroll', alMover);
-    },[]);
+        if(!abierto) return;
+        const anterior = document.body.style.overflow;
+        document.body.style.overflow = 'hidden';
+        const alPulsar = (e)=> e.key === 'Escape' && cerrar();
+        document.addEventListener('keydown', alPulsar);
+        const mq = window.matchMedia('(min-width: 1024px)');
+        const alCambiar = (e)=> e.matches && cerrar();
+        mq.addEventListener('change', alCambiar);
+        return ()=>{
+            document.body.style.overflow = anterior;
+            document.removeEventListener('keydown', alPulsar);
+            mq.removeEventListener('change', alCambiar);
+        };
+    },[abierto, cerrar]);
+
+    const contenido = (enCajon)=> (
+        <SidebarContent
+            usuario={ auth }
+            resumen={ resumen }
+            onCerrarSesion={ cerrarSesion }
+            onNavegar={ enCajon ? cerrar : undefined }
+            temaGrande={ enCajon }
+        />
+    );
 
     return(
-        <header className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
-            conScroll
-                ? 'border-zinc-900/10 bg-white/75 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/75'
-                : 'border-transparent bg-transparent'
-        }`}>
-            <div className="container-app flex h-16 items-center justify-between gap-4">
-                <div className="flex items-center gap-6">
-                    <Logo to="/dashboard" />
-                    <nav aria-label="Panel" className="hidden sm:block">
-                        <NavLink
-                            to="/dashboard"
-                            end
-                            className={({ isActive })=> `inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm font-medium transition ${isActive
-                                ? 'bg-zinc-900/5 text-zinc-950 ring-1 ring-inset ring-zinc-900/10 dark:bg-white/10 dark:text-white dark:ring-white/10'
-                                : 'text-zinc-600 hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white'}`}
-                        >
-                            <FiLink className="h-3.5 w-3.5" /> Enlaces
-                        </NavLink>
-                    </nav>
-                </div>
-                <div className="flex items-center gap-2 sm:gap-3">
-                    <ThemeToggle />
-                    <div className="hidden items-center gap-2.5 border-l border-zinc-900/10 pl-3 dark:border-white/10 md:flex">
-                        <span aria-hidden="true" className="flex h-8 w-8 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-semibold text-white ring-2 ring-white dark:ring-zinc-950">
-                            { iniciales(auth) }
-                        </span>
-                        <span className="max-w-[10rem] truncate text-sm font-medium text-zinc-800 dark:text-zinc-200">{ auth?.nombres }</span>
+        <>
+            {/* Escritorio */}
+            <aside className={`fixed inset-y-0 left-0 z-40 hidden w-72 overflow-y-auto border-r border-zinc-900/10 dark:border-white/10 lg:block ${fondoBarra}`}>
+                <div aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-0 h-40 bg-[radial-gradient(ellipse_80%_70%_at_30%_0%,rgba(79,70,229,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_80%_70%_at_30%_0%,rgba(99,102,241,0.22),transparent_70%)]" />
+                <div className="relative h-full">{ contenido(false) }</div>
+            </aside>
+
+            {/* Móvil / tablet: barra superior */}
+            <header className={`sticky top-0 z-40 flex h-16 items-center justify-between border-b border-zinc-900/10 px-4 dark:border-white/10 sm:px-6 lg:hidden ${fondoBarra}`}>
+                <Logo to="/dashboard" />
+                <button
+                    type="button"
+                    onClick={ ()=> setAbierto(true) }
+                    aria-expanded={ abierto }
+                    aria-controls="cajon-panel"
+                    aria-label="Abrir menú del panel"
+                    className="flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-white/60 transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10"
+                >
+                    <span aria-hidden="true" className="relative block h-3 w-4">
+                        <span className="absolute left-0 top-0.5 block h-[1.5px] w-4 rounded-full bg-zinc-900 dark:bg-white" />
+                        <span className="absolute bottom-0.5 left-0 block h-[1.5px] w-2.5 rounded-full bg-zinc-900 dark:bg-white" />
+                    </span>
+                </button>
+            </header>
+
+            {/* Cajón móvil con fundido */}
+            { createPortal(
+                <div
+                    id="cajon-panel"
+                    role="dialog"
+                    aria-modal="true"
+                    aria-label="Menú del panel"
+                    aria-hidden={ !abierto }
+                    className={`fixed inset-0 z-50 transition-[opacity,visibility] duration-500 lg:hidden ${abierto ? 'visible opacity-100' : 'pointer-events-none invisible opacity-0'}`}
+                >
+                    <div className="absolute inset-0 bg-zinc-950/40 backdrop-blur-sm" onClick={ cerrar } aria-hidden="true" />
+                    <div className={`absolute inset-y-0 left-0 w-[19rem] max-w-[85vw] overflow-y-auto border-r border-zinc-900/10 bg-white/90 shadow-2xl backdrop-blur-2xl transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] dark:border-white/10 dark:bg-zinc-950/90 ${abierto ? 'translate-x-0' : '-translate-x-full'}`}>
+                        <button type="button" onClick={ cerrar } className="btn-icon absolute right-3 top-4 z-10 rounded-full" aria-label="Cerrar menú">
+                            <FiX className="h-5 w-5" />
+                        </button>
+                        { contenido(true) }
                     </div>
-                    <button type="button" onClick={ cerrarSesion } className="btn-ghost h-9 rounded-full px-3" title="Cerrar sesión">
-                        <FiLogOut className="h-4 w-4" />
-                        <span className="hidden sm:inline">Salir</span>
-                    </button>
-                </div>
-            </div>
-        </header>
+                </div>,
+                document.body
+            )}
+        </>
     );
 };
 

@@ -4,6 +4,7 @@ import DashboardHeading from "../dashboard/DashboardHeading";
 import StatCards from "../dashboard/StatCards";
 import SearchBar from "../dashboard/SearchBar";
 import LinkCard from "../LinkCard";
+import SidebarContent from "../dashboard/SidebarContent";
 
 // Vista previa del panel con los MISMOS componentes que el dashboard real,
 // para que la captura de la home siempre coincida con lo que verá el usuario.
@@ -14,12 +15,13 @@ const EJEMPLOS = [
     { _id: 'e3', customUrl: 'charla-ux', urlDestino: 'https://docs.google.com/presentation/d/charla-ux', clicks: 12, createdAt: '2026-12-05T10:00:00Z' },
 ];
 const RESUMEN = { enlaces: 3, clics: 187, maxClics: 128 };
+const USUARIO = { nombres: "Ana", apellidos: "García", correo: "ana@ejemplo.com" };
 
 const ProductPreview = ()=>(
     <Reveal className="container-app relative pb-24 sm:pb-32">
         <div aria-hidden="true" className="absolute inset-x-10 top-16 h-72 rounded-full bg-gradient-to-r from-indigo-500/30 via-fuchsia-500/20 to-cyan-400/30 blur-[90px]" />
 
-        <div className="relative mx-auto max-w-5xl [perspective:2200px]">
+        <div className="relative mx-auto max-w-6xl [perspective:2200px]">
             <div className="rounded-[1.4rem] border border-zinc-900/10 bg-white/50 p-2 shadow-[0_40px_120px_-30px_rgba(24,24,27,0.35)] ring-1 ring-white/40 backdrop-blur-xl motion-safe:[transform:rotateX(7deg)] motion-safe:transition-transform motion-safe:duration-1000 hover:[transform:rotateX(0deg)] dark:border-white/10 dark:bg-white/[0.04] dark:shadow-[0_40px_120px_-30px_rgba(0,0,0,0.9)] dark:ring-white/5" style={{ transformOrigin: "50% 0%" }}>
                 <div className="pointer-events-none select-none overflow-hidden rounded-2xl border border-zinc-200 bg-slate-50 text-left dark:border-zinc-800 dark:bg-zinc-950" aria-hidden="true" inert="">
                     {/* Barra de ventana */}
@@ -35,8 +37,13 @@ const ProductPreview = ()=>(
                         <div className="w-12" />
                     </div>
 
+                    <div className="flex">
+                    {/* Barra lateral real (solo en escritorio, como en el panel) */}
+                    <aside className="hidden w-64 shrink-0 border-r border-zinc-200 bg-white/70 dark:border-zinc-800 dark:bg-zinc-950/70 lg:block">
+                        <SidebarContent usuario={ USUARIO } resumen={ RESUMEN } demo />
+                    </aside>
                     {/* Panel real en miniatura */}
-                    <div className="relative isolate overflow-hidden p-5 sm:p-8">
+                    <div className="relative isolate min-w-0 flex-1 overflow-hidden p-5 sm:p-8">
                         <div className="absolute inset-x-0 top-0 -z-10 h-60 bg-[radial-gradient(ellipse_70%_60%_at_50%_-10%,rgba(79,70,229,0.12),transparent_70%)] dark:bg-[radial-gradient(ellipse_70%_60%_at_50%_-10%,rgba(99,102,241,0.25),transparent_70%)]" />
                         <DashboardHeading nombre="Ana" demo />
                         <div className="mt-6"><StatCards resumen={ RESUMEN } /></div>
@@ -54,6 +61,7 @@ const ProductPreview = ()=>(
                             <span className="flex h-6 w-6 items-center justify-center rounded-full bg-emerald-500 text-white"><FiCheck className="h-3.5 w-3.5" /></span>
                             Enlace copiado
                         </div>
+                    </div>
                     </div>
                 </div>
             </div>

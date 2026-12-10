@@ -20,7 +20,7 @@ const ThemeToggle = ({ grande = false })=>{
                         type="button"
                         aria-pressed={ preferencia === valor }
                         onClick={ ()=> cambiarTema(valor) }
-                        className={`flex h-14 items-center justify-center gap-2 rounded-xl text-base font-medium transition ${
+                        className={`flex h-16 flex-col items-center justify-center gap-1 rounded-xl text-sm font-medium transition ${
                             preferencia === valor
                                 ? 'bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-900/10 dark:bg-zinc-800 dark:text-white dark:ring-white/10'
                                 : 'text-zinc-500 hover:text-zinc-900 dark:text-zinc-400 dark:hover:text-white'

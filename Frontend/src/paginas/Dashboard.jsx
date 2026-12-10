@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { FiLink, FiPlus, FiSearch } from 'react-icons/fi';
 
 import LinkCard from '../components/LinkCard';
@@ -78,6 +79,15 @@ const Dashboard = ()=>{
     };
 
     const cerrarForm = useCallback(()=> setMostrarForm(false), []);
+
+    // La barra lateral abre el formulario con /dashboard?nuevo=1
+    const [ params, setParams ] = useSearchParams();
+    useEffect(()=>{
+        if(params.get('nuevo') === '1'){
+            abrirCrear();
+            setParams({}, { replace: true });
+        }
+    },[params, setParams, abrirCrear]);
 
     // Atajos: "/" busca y "N" crea un enlace (si no se está escribiendo)
     useEffect(()=>{
