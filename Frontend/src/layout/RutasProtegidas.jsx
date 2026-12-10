@@ -1,6 +1,7 @@
 import { Outlet, Navigate } from "react-router-dom";
 import UseAuth from "../hooks/UseAuth";
 import DashboardHeader from "../components/DashboardHeader";
+import FondoPanel from "../components/dashboard/FondoPanel";
 import Spinner from "../components/ui/Spinner";
 
 const RutaProtegida = ()=>{
@@ -18,9 +19,10 @@ const RutaProtegida = ()=>{
     if(!auth?._id) return <Navigate to="/login" replace />;
 
     return (
-        <div className="flex min-h-screen flex-col">
+        <div className="relative isolate flex min-h-screen flex-col">
+            <FondoPanel />
             <DashboardHeader />
-            <main className="container-app flex-1 py-8 lg:py-10">
+            <main className="container-app flex-1 pb-20 pt-8 sm:pt-12">
                 <Outlet />
             </main>
         </div>

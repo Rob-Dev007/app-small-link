@@ -22,6 +22,7 @@ export const UrlProvider = ({ children })=>{
     const [ page, setPage ] = useState(1);
     const [ totalPages, setTotalPages ] = useState(1);
     const [ total, setTotal ] = useState(0);
+    const [ resumen, setResumen ] = useState(null);
     const [ cargandoUrls, setCargandoUrls ] = useState(true);
     const [ search, setSearch ] = useState('');
     const [ debounceSearch, setDebounceSearch ] = useState(search);
@@ -42,6 +43,7 @@ export const UrlProvider = ({ children })=>{
             setUrlRecortada(data.urls);
             setTotalPages(Math.max(1, data.totalPages));
             setTotal(data.total);
+            setResumen(data.resumen ?? null);
             // Si se borró el último enlace de la última página, el backend devuelve otra página
             if(data.currentPage && data.currentPage !== page) setPage(data.currentPage);
             return data;
@@ -56,6 +58,7 @@ export const UrlProvider = ({ children })=>{
     useEffect(()=>{
         setUrlRecortada([]);
         setTotal(0);
+        setResumen(null);
         setPage(1);
         setSearch('');
         setCargandoUrls(true);
@@ -104,6 +107,7 @@ export const UrlProvider = ({ children })=>{
                 setPage,
                 totalPages,
                 total,
+                resumen,
                 cargandoUrls,
                 search,
                 setSearch

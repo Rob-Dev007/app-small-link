@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { FiBarChart2, FiCalendar, FiCheck, FiCopy, FiEdit2, FiExternalLink, FiTrash2 } from 'react-icons/fi';
+import { FiCheck, FiCopy, FiEdit2, FiExternalLink, FiTrash2 } from 'react-icons/fi';
 import useUrl from '../hooks/useUrl';
 import { confirmDelete, toast } from '../helpers/toast';
 
@@ -7,17 +7,25 @@ const dominio = (url)=>{
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
 };
 
-const LinkCard = ({ url, onEditar })=>{
+const accion = "flex h-8 w-8 items-center justify-center rounded-xl text-zinc-500 transition hover:bg-zinc-900/5 hover:text-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 dark:text-zinc-400 dark:hover:bg-white/10 dark:hover:text-white";
+
+// Tarjeta de un enlace. maxClics: el enlace más visitado, para la barra relativa.
+// demo: versión decorativa (sin acciones) para la vista previa de la home.
+const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
     const { urlDestino, shortUrlId, customUrl, descripcion, clicks = 0, createdAt } = url;
     const { eliminarUrl } = useUrl();
     const [ copiado, setCopiado ] = useState(false);
 
-    const redirectUrl = `${import.meta.env.VITE_BACKEND_URL}/${customUrl || shortUrlId}`;
+    const codigo = customUrl || shortUrlId;
+    const redirectUrl = `${import.meta.env.VITE_BACKEND_URL}/${codigo}`;
     const fecha = createdAt
         ? new Date(createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
         : null;
+    const porcentaje = maxClics > 0 ? Math.max(4, Math.round((clicks / maxClics) * 100)) : 0;
+    const tab = demo ? -1 : undefined;
 
     const handleCopy = async ()=>{
+        if(demo) return;
         try {
             await navigator.clipboard.writeText(redirectUrl);
             setCopiado(true);
@@ -31,7 +39,7 @@ const LinkCard = ({ url, onEditar })=>{
     const handleDelete = async ()=>{
         const { isConfirmed } = await confirmDelete({
             title: '¿Eliminar este enlace?',
-            text: `/${customUrl || shortUrlId} dejará de funcionar. Esta acción no se puede deshacer.`,
+            text: `/${codigo} dejará de funcionar. Esta acción no se puede deshacer.`,
             icon: 'warning'
         });
         if(!isConfirmed) return;
@@ -44,49 +52,60 @@ const LinkCard = ({ url, onEditar })=>{
     };
 
     return(
-        <article className="card group flex flex-col gap-4 p-5 transition hover:border-slate-300 dark:hover:border-zinc-700 sm:flex-row sm:items-start">
-            <span aria-hidden="true" className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-sm font-bold uppercase text-primary dark:bg-primary-light/10 dark:text-primary-light sm:flex">
-                { dominio(urlDestino).charAt(0) || '?' }
-            </span>
+        <article
+            aria-hidden={ demo || undefined }
+            className="group relative rounded-2xl border border-zinc-900/10 bg-white/80 p-4 backdrop-blur-xl transition duration-300 hover:-translate-y-0.5 hover:border-zinc-900/15 hover:shadow-[0_16px_40px_-16px_rgba(24,24,27,0.2)] dark:border-white/10 dark:bg-zinc-900/60 dark:hover:border-white/20 dark:hover:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)] sm:p-5 sm:pr-16"
+        >
+            <div className="flex items-start gap-4">
+                <span aria-hidden="true" className="hidden h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br from-indigo-500/15 to-cyan-400/15 text-sm font-semibold uppercase text-primary ring-1 ring-inset ring-indigo-500/20 dark:text-indigo-300 dark:ring-indigo-400/20 sm:flex">
+                    { dominio(urlDestino).charAt(0) || '?' }
+                </span>
 
-            <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                    <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" className="link truncate text-base">
-                        /{ customUrl || shortUrlId }
-                    </a>
-                    <button type="button" onClick={ handleCopy } className="btn-icon h-7 w-7 shrink-0" aria-label="Copiar enlace corto" title="Copiar">
-                        { copiado ? <FiCheck className="h-3.5 w-3.5 text-emerald-500" /> : <FiCopy className="h-3.5 w-3.5" /> }
-                    </button>
-                </div>
-                <p className="mt-0.5 truncate text-sm text-slate-500 dark:text-zinc-400" title={ urlDestino }>
-                    → { urlDestino }
-                </p>
-                { descripcion && (
-                    <p className="mt-3 line-clamp-2 break-words text-sm text-slate-700 dark:text-zinc-300">{ descripcion }</p>
-                )}
-                <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-slate-500 dark:text-zinc-400">
-                    <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-2.5 py-1 font-medium text-slate-700 dark:bg-zinc-800 dark:text-zinc-200">
-                        <FiBarChart2 className="h-3.5 w-3.5" />
-                        { clicks } { clicks === 1 ? 'clic' : 'clics' }
-                    </span>
-                    { fecha && (
-                        <span className="inline-flex items-center gap-1.5">
-                            <FiCalendar className="h-3.5 w-3.5" /> { fecha }
-                        </span>
+                <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-1.5">
+                        <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab }
+                            className="truncate text-[15px] font-semibold text-zinc-950 transition hover:text-primary dark:text-white dark:hover:text-indigo-300">
+                            /{ codigo }
+                        </a>
+                        <button type="button" onClick={ handleCopy } tabIndex={ tab } className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Copiar enlace corto" title="Copiar">
+                            { copiado ? <FiCheck className="h-3.5 w-3.5 text-emerald-500" /> : <FiCopy className="h-3.5 w-3.5" /> }
+                        </button>
+                    </div>
+                    <p className="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400" title={ urlDestino }>→ { urlDestino }</p>
+                    { descripcion && (
+                        <p className="mt-2.5 line-clamp-2 break-words text-sm text-zinc-700 dark:text-zinc-300">{ descripcion }</p>
                     )}
+                    { fecha && <p className="mt-2.5 text-xs text-zinc-400 dark:text-zinc-500">Creado el { fecha }</p> }
+                </div>
+
+                {/* Clics con barra relativa al más visitado */}
+                <div className="hidden w-32 shrink-0 text-right sm:block">
+                    <p className="text-2xl font-semibold tabular-nums tracking-tight text-zinc-950 dark:text-white">{ clicks }</p>
+                    <p className="text-xs text-zinc-500 dark:text-zinc-400">{ clicks === 1 ? 'clic' : 'clics' }</p>
+                    <div className="ml-auto mt-2 h-1 w-full overflow-hidden rounded-full bg-zinc-900/5 dark:bg-white/10">
+                        <div className="ml-auto h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-[width] duration-700" style={{ width: `${porcentaje}%` }} />
+                    </div>
+                </div>
+
+                <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-0.5 transition sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                    <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab } className={ accion } aria-label="Abrir enlace" title="Abrir"><FiExternalLink className="h-4 w-4" /></a>
+                    <button type="button" onClick={ ()=> !demo && onEditar(url) } tabIndex={ tab } className={ accion } aria-label="Editar enlace" title="Editar"><FiEdit2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={ ()=> !demo && handleDelete() } tabIndex={ tab } className={`${accion} hover:!bg-red-500/10 hover:!text-red-600 dark:hover:!text-red-400`} aria-label="Eliminar enlace" title="Eliminar"><FiTrash2 className="h-4 w-4" /></button>
                 </div>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1 border-t border-slate-100 pt-3 dark:border-zinc-800 sm:border-0 sm:pt-0">
-                <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" className="btn-icon" aria-label="Abrir enlace" title="Abrir">
-                    <FiExternalLink className="h-4 w-4" />
-                </a>
-                <button type="button" onClick={ ()=> onEditar(url) } className="btn-icon" aria-label="Editar enlace" title="Editar">
-                    <FiEdit2 className="h-4 w-4" />
-                </button>
-                <button type="button" onClick={ handleDelete } className="btn-icon hover:bg-red-50 hover:text-red-600 dark:hover:bg-red-950/50 dark:hover:text-red-400" aria-label="Eliminar enlace" title="Eliminar">
-                    <FiTrash2 className="h-4 w-4" />
-                </button>
+            {/* Móvil: clics y acciones abajo */}
+            <div className="mt-4 flex items-center gap-3 border-t border-zinc-900/5 pt-3 dark:border-white/10 sm:hidden">
+                <span className="text-sm font-semibold tabular-nums text-zinc-950 dark:text-white">{ clicks }</span>
+                <span className="text-xs text-zinc-500 dark:text-zinc-400">{ clicks === 1 ? 'clic' : 'clics' }</span>
+                <div className="h-1 flex-1 overflow-hidden rounded-full bg-zinc-900/5 dark:bg-white/10">
+                    <div className="h-full rounded-full bg-gradient-to-r from-primary to-secondary" style={{ width: `${porcentaje}%` }} />
+                </div>
+                <div className="flex">
+                    <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab } className={ accion } aria-label="Abrir enlace"><FiExternalLink className="h-4 w-4" /></a>
+                    <button type="button" onClick={ ()=> !demo && onEditar(url) } tabIndex={ tab } className={ accion } aria-label="Editar enlace"><FiEdit2 className="h-4 w-4" /></button>
+                    <button type="button" onClick={ ()=> !demo && handleDelete() } tabIndex={ tab } className={`${accion} hover:!text-red-600`} aria-label="Eliminar enlace"><FiTrash2 className="h-4 w-4" /></button>
+                </div>
             </div>
         </article>
     )
