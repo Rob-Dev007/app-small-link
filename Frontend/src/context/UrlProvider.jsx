@@ -62,62 +62,32 @@ export const UrlProvider = ({ children })=>{
         }
     }, [page, debounceSearch])
 
-    const guardarUrl = async(url)=>{
-        try {
-            const token = localStorage.getItem('token');
-            const config = {
-                headers:{
-                    "Content-Type": "application/json",
-                    Authorization : `Bearer ${token}`
-                }
-            }
-            const { data } = await clienteAxios.post('/urls', url, config );
-            const { __v, updateAt, ...urlAlmacenado  } = data;
-
-
-                setUrlRecortada((prevUrls) => [urlAlmacenado, ...prevUrls]);
-
-        } catch (error) {
-            console.log(error);
+    // Estas tres funciones no capturan errores: los propagan para que la pantalla
+    // muestre el mensaje del backend (p. ej. "Alias en uso").
+    const authConfig = () => ({
+        headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${localStorage.getItem('token')}`
         }
+    });
+
+    const guardarUrl = async(url)=>{
+        const { data } = await clienteAxios.post('/urls', url, authConfig());
+        // eslint-disable-next-line no-unused-vars
+        const { __v, updateAt, ...urlAlmacenado } = data;
+        setUrlRecortada((prevUrls) => [urlAlmacenado, ...prevUrls]);
     };
 
     const editarUrl = async(id, urlActualizada)=>{
-        try{
-            const token = localStorage.getItem('token');
-            const config = {
-                headers : {
-                    "Content-Type" : "application/json",
-                    Authorization : `Bearer ${token}`
-                }
-            }
-
-            const { data } = await clienteAxios.put(`/urls/${id}`, urlActualizada, config);
-
-            setUrlRecortada((prevUrls) =>
-                prevUrls.map((url) => (url._id === id ? { ...url, ...data } : url))
-            );
-
-        }catch(error){
-            console.log(error)
-        }
+        const { data } = await clienteAxios.put(`/urls/${id}`, urlActualizada, authConfig());
+        setUrlRecortada((prevUrls) =>
+            prevUrls.map((url) => (url._id === id ? { ...url, ...data } : url))
+        );
     }
 
     const eliminarUrl = async(id)=>{
-        try{
-            const token = localStorage.getItem('token');
-            const config = {
-                headers : {
-                    Authorization : `Bearer ${token}`
-                }
-            }
-
-            await clienteAxios.delete(`/urls/${id}`, config);
-
-            setUrlRecortada((prevUrls) => prevUrls.filter((url) => url._id !== id))
-        }catch(error){
-            console.log(error);
-        }
+        await clienteAxios.delete(`/urls/${id}`, authConfig());
+        setUrlRecortada((prevUrls) => prevUrls.filter((url) => url._id !== id))
     }
 
 

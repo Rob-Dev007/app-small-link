@@ -56,6 +56,8 @@ const Dashboard = ()=>{
         }
 
         const datos = { urlDestino, customUrl, descripcion };
+        // Mensaje de error que devuelve el backend (p. ej. alias no válido o en uso)
+        const mensajeError = (error, porDefecto) => error?.response?.data?.msg || porDefecto;
       
         if (id) {
           // Si hay un id, significa que estamos editando
@@ -68,8 +70,9 @@ const Dashboard = ()=>{
           } catch (error) {
             toast({
                 icon:'error', 
-                title:'Url no fue editado correctamente'
+                title: mensajeError(error, 'Url no fue editado correctamente')
             })
+            return; // conservar el formulario para poder corregirlo
           }
         } else {
             try {
@@ -82,8 +85,9 @@ const Dashboard = ()=>{
             } catch (error) {
                 toast({
                     icon:'error', 
-                    title:'Url no fue creado correctamente'
+                    title: mensajeError(error, 'Url no fue creado correctamente')
                 })
+                return; // conservar el formulario para poder corregirlo
             }    
         }
       
@@ -198,7 +202,7 @@ const Dashboard = ()=>{
                         onSubmit={ handleSubmit }
                      >
                     <Input label="Url destino" type="text" name="urlDestino" value={ urlDestino } changeEvent={ handleEvent } placeholder={"Ingresa el enlace a recortar"}/>
-                    <Input label="Alias Url (Opcional)" type="text" name="customUrl" value={ customUrl } changeEvent={ handleEvent } placeholder={"Personaliza tu URL recortado"}/>
+                    <Input label="Alias Url (Opcional)" type="text" name="customUrl" value={ customUrl } changeEvent={ handleEvent } placeholder={"Opcional: letras, números, punto, guion o guion bajo"}/>
                     <Input label="Descripción (Opcional)" as="textarea" name="descripcion" value={ descripcion } changeEvent={ handleEvent } placeholder={"Ingresa una descripcion de tu URL"}/>
                     <div className='flex justify-between'>
                         <button
