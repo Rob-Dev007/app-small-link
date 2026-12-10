@@ -41,7 +41,7 @@ const OlvidePassword = ()=>{
 
     return(
         <AuthLayout
-            titulo="Recupera tu cuenta"
+            titulo="Recupera tu" acento="acceso"
             subtitulo="Te enviaremos un correo con un enlace para crear una contraseña nueva."
             pie={<>¿Te acordaste? <Link to="/login" className="link">Inicia sesión</Link></>}
         >
@@ -49,7 +49,7 @@ const OlvidePassword = ()=>{
                 <Input label="Correo" type="email" name="correo" value={ correo } onChange={ changeEvent }
                     placeholder="tu@correo.com" icon={ FiMail } autoComplete="email" autoFocus />
                 <Alerta alerta={ alerta } />
-                <button type="submit" disabled={ enviando } className="btn-primary w-full py-3">
+                <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
                     { enviando ? <><Spinner /> Enviando…</> : 'Enviar instrucciones' }
                 </button>
             </form>

@@ -1,6 +1,6 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
-import { FiMail, FiLock } from "react-icons/fi";
+import { FiMail, FiLock, FiArrowRight } from "react-icons/fi";
 import UseAuth from "../hooks/UseAuth";
 import Alerta from "../helpers/Alerta";
 import clienteAxios from "../config/axios";
@@ -47,8 +47,8 @@ const Login = ()=>{
 
     return(
         <AuthLayout
-            titulo="Bienvenido de nuevo"
-            subtitulo="Inicia sesión para gestionar tus enlaces."
+            titulo="Bienvenido" acento="de nuevo"
+            subtitulo="Inicia sesión para ver y gestionar tus enlaces."
             pie={<>¿No tienes cuenta? <Link to="/registrar" className="link">Regístrate gratis</Link></>}
         >
             <form onSubmit={ handleSubmit } noValidate className="space-y-5">
@@ -62,8 +62,8 @@ const Login = ()=>{
                     </div>
                 </div>
                 <Alerta alerta={ alerta } />
-                <button type="submit" disabled={ enviando } className="btn-primary w-full py-3">
-                    { enviando ? <><Spinner /> Entrando…</> : 'Iniciar sesión' }
+                <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
+                    { enviando ? <><Spinner /> Entrando…</> : <>Iniciar sesión <FiArrowRight /></> }
                 </button>
             </form>
         </AuthLayout>

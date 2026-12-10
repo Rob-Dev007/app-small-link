@@ -1,11 +1,12 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
-import { FiMail, FiLock, FiCheckCircle } from "react-icons/fi";
+import { FiMail, FiLock, FiCheckCircle, FiArrowRight } from "react-icons/fi";
 import Alerta from "../helpers/Alerta.jsx";
 import clienteAxios from "../config/axios.jsx";
 import Input from "../utils/input.jsx";
 import AuthLayout from "../components/AuthLayout.jsx";
 import Spinner from "../components/ui/Spinner.jsx";
+import FuerzaPassword from "../components/ui/FuerzaPassword.jsx";
 
 const VACIO = { nombres: '', apellidos: '', correo: '', password: '', repetirPassword: '' };
 
@@ -59,7 +60,7 @@ const Registrate = ()=>{
 
     if(registrado){
         return(
-            <AuthLayout titulo="Revisa tu correo">
+            <AuthLayout titulo="Revisa tu" acento="correo">
                 <div className="text-center">
                     <span className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600 dark:bg-emerald-950 dark:text-emerald-400">
                         <FiCheckCircle className="h-7 w-7" />
@@ -68,7 +69,7 @@ const Registrate = ()=>{
                         Enviamos un enlace de confirmación a <strong className="text-slate-900 dark:text-white">{ registrado }</strong>.
                         Ábrelo para activar tu cuenta y después inicia sesión.
                     </p>
-                    <Link to="/login" className="btn-primary mt-8 w-full py-3">Ir a iniciar sesión</Link>
+                    <Link to="/login" className="btn-premium mt-8 h-12 w-full">Ir a iniciar sesión</Link>
                 </div>
             </AuthLayout>
         );
@@ -76,7 +77,7 @@ const Registrate = ()=>{
 
     return(
         <AuthLayout
-            titulo="Crea tu cuenta"
+            titulo="Crea tu" acento="cuenta"
             subtitulo="Es gratis y tardas menos de un minuto."
             pie={<>¿Ya tienes cuenta? <Link to="/login" className="link">Inicia sesión</Link></>}
         >
@@ -88,12 +89,13 @@ const Registrate = ()=>{
                 <Input label="Correo" type="email" name="correo" value={ correo } onChange={ handleEvent }
                     placeholder="tu@correo.com" icon={ FiMail } autoComplete="email" />
                 <Input label="Contraseña" type="password" name="password" value={ password } onChange={ handleEvent }
-                    placeholder="Mínimo 8 caracteres" icon={ FiLock } autoComplete="new-password" hint="Usa al menos 8 caracteres." />
+                    placeholder="Mínimo 8 caracteres" icon={ FiLock } autoComplete="new-password" />
                 <Input label="Repite la contraseña" type="password" name="repetirPassword" value={ repetirPassword } onChange={ handleEvent }
                     placeholder="Vuelve a escribirla" icon={ FiLock } autoComplete="new-password" />
+                <FuerzaPassword password={ password } repetir={ repetirPassword } />
                 <Alerta alerta={ alerta } />
-                <button type="submit" disabled={ enviando } className="btn-primary w-full py-3">
-                    { enviando ? <><Spinner /> Creando cuenta…</> : 'Crear cuenta' }
+                <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
+                    { enviando ? <><Spinner /> Creando cuenta…</> : <>Crear cuenta <FiArrowRight /></> }
                 </button>
             </form>
         </AuthLayout>

@@ -9,17 +9,21 @@ import NuevoPassword from "../paginas/NuevoPassword";
 import Dashboard from "../paginas/Dashboard";
 import HeaderAndFooter from "../layout/HeaderAndFooter";
 import RutaProtegida from "../layout/RutasProtegidas";
+import AuthShell from "../layout/AuthShell";
 
 const AppContent = ()=>(
     <Routes>
       <Route path="/" element={ <HeaderAndFooter />}>
         {/*Ruta publica*/}
         <Route index element={<Home />} />
-        <Route path="login" element={ <Login /> } />
-        <Route path="registrar" element={ <Registrate /> } />
-        <Route path="olvide-password" element={ <OlvidePassword /> } />
-        <Route path="olvide-password/:token" element={ <NuevoPassword /> } />
-        <Route path="confirmar/:id" element={ <ConfirmarCuenta /> } />
+      </Route>
+      {/*Acceso: pantalla dividida a pantalla completa*/}
+      <Route element={ <AuthShell /> }>
+        <Route path="/login" element={ <Login /> } />
+        <Route path="/registrar" element={ <Registrate /> } />
+        <Route path="/olvide-password" element={ <OlvidePassword /> } />
+        <Route path="/olvide-password/:token" element={ <NuevoPassword /> } />
+        <Route path="/confirmar/:id" element={ <ConfirmarCuenta /> } />
       </Route>
        {/*Ruta privada*/}
       <Route path="/dashboard" element={ <RutaProtegida /> }>

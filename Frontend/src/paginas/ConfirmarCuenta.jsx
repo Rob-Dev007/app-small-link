@@ -35,13 +35,13 @@ const ConfirmarCuenta = ()=>{
     },[id]);
 
     return(
-        <AuthLayout titulo="Confirma tu cuenta" subtitulo="Un paso más y podrás empezar a gestionar tus enlaces.">
+        <AuthLayout titulo="Confirma tu" acento="cuenta" subtitulo="Un paso más y podrás empezar a gestionar tus enlaces.">
             { cargando ? (
                 <div className="flex justify-center py-8 text-primary dark:text-primary-light"><Spinner className="h-6 w-6" /></div>
             ) : (
                 <div className="space-y-5">
                     <Alerta alerta={ alerta } />
-                    { cuentaConfirmada && <Link to="/login" className="btn-primary w-full py-3">Iniciar sesión</Link> }
+                    { cuentaConfirmada && <Link to="/login" className="btn-premium h-12 w-full">Iniciar sesión</Link> }
                 </div>
             )}
         </AuthLayout>

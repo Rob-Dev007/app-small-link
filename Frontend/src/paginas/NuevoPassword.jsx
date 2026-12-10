@@ -51,7 +51,7 @@ const NuevoPassword = ()=>{
     };
 
     return(
-        <AuthLayout titulo="Crea una contraseña nueva" subtitulo="Elige una contraseña que no uses en otros sitios.">
+        <AuthLayout titulo="Nueva" acento="contraseña" subtitulo="Elige una contraseña que no uses en otros sitios.">
             { estado === 'comprobando' && (
                 <div className="flex justify-center py-8 text-primary dark:text-primary-light"><Spinner className="h-6 w-6" /></div>
             )}
@@ -59,7 +59,7 @@ const NuevoPassword = ()=>{
             { estado === 'invalido' && (
                 <div className="space-y-5">
                     <Alerta alerta={{ msg: 'Este enlace no es válido o ya se usó. Pide uno nuevo.', error: true }} />
-                    <Link to="/olvide-password" className="btn-primary w-full py-3">Pedir un enlace nuevo</Link>
+                    <Link to="/olvide-password" className="btn-premium h-12 w-full">Pedir un enlace nuevo</Link>
                 </div>
             )}
 
@@ -69,7 +69,7 @@ const NuevoPassword = ()=>{
                         onChange={ e => { setPassword(e.target.value); if(alerta.msg) setAlerta({}); } }
                         placeholder="Mínimo 8 caracteres" icon={ FiLock } autoComplete="new-password" autoFocus />
                     <Alerta alerta={ alerta } />
-                    <button type="submit" disabled={ enviando } className="btn-primary w-full py-3">
+                    <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
                         { enviando ? <><Spinner /> Guardando…</> : 'Guardar contraseña' }
                     </button>
                 </form>
@@ -78,7 +78,7 @@ const NuevoPassword = ()=>{
             { estado === 'listo' && (
                 <div className="space-y-5">
                     <Alerta alerta={ alerta } />
-                    <Link to="/login" className="btn-primary w-full py-3">Iniciar sesión</Link>
+                    <Link to="/login" className="btn-premium h-12 w-full">Iniciar sesión</Link>
                 </div>
             )}
         </AuthLayout>
