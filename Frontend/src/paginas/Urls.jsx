@@ -59,13 +59,20 @@ const Urls = ({ url, mostrarFormEditar })=>{
             title: "¿Desea eliminar este elemento?",
             text: "Esta acción no se puede deshacer",
             icon: "warning"
-        }).then((result) => {
-            if (result.isConfirmed) {
-                eliminarUrl(id);
+        }).then(async (result) => {
+            if (!result.isConfirmed) return;
+            try {
+                await eliminarUrl(id);
                 showAlert({
                     title: "Operación exitosa",
                     text: "La URL ha sido eliminada correctamente",
                     icon: "success"
+                })
+            } catch (error) {
+                showAlert({
+                    title: "No se pudo eliminar",
+                    text: error?.response?.data?.msg || "Inténtalo de nuevo",
+                    icon: "error"
                 })
             }
         });

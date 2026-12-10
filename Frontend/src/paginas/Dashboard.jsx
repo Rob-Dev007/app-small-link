@@ -10,6 +10,7 @@ import UseTheme from '../hooks/UseTheme';
 import useUrl from '../hooks/useUrl';
 import Pagination from "../components/pagination";
 import checkUrl from '../helpers/checkUrl';
+import { normalizarAlias, aliasFinal } from '../helpers/aliasUrl';
 import { toast } from '../helpers/toast';
 
 const Dashboard = ()=>{
@@ -55,7 +56,9 @@ const Dashboard = ()=>{
             return;
         }
 
-        const datos = { urlDestino, customUrl, descripcion };
+        const datos = { urlDestino: urlDestino.trim(), customUrl: aliasFinal(customUrl), descripcion };
+        // Mensaje de error que devuelve el backend (p. ej. alias no válido o en uso)
+        const mensajeError = (error, porDefecto) => error?.response?.data?.msg || porDefecto;
       
         if (id) {
           // Si hay un id, significa que estamos editando
@@ -68,8 +71,9 @@ const Dashboard = ()=>{
           } catch (error) {
             toast({
                 icon:'error', 
-                title:'Url no fue editado correctamente'
+                title: mensajeError(error, 'Url no fue editado correctamente')
             })
+            return; // conservar el formulario para poder corregirlo
           }
         } else {
             try {
@@ -82,8 +86,9 @@ const Dashboard = ()=>{
             } catch (error) {
                 toast({
                     icon:'error', 
-                    title:'Url no fue creado correctamente'
+                    title: mensajeError(error, 'Url no fue creado correctamente')
                 })
+                return; // conservar el formulario para poder corregirlo
             }    
         }
       
@@ -126,7 +131,9 @@ const Dashboard = ()=>{
     }
 
     const handleEvent = (e)=>{
-        const { name, value } = e.target;
+        const { name } = e.target;
+        // El alias se convierte al formato válido mientras se escribe
+        const value = name === 'customUrl' ? normalizarAlias(e.target.value) : e.target.value;
         setFormData({
             ...formData,
             [name]: value
@@ -198,7 +205,12 @@ const Dashboard = ()=>{
                         onSubmit={ handleSubmit }
                      >
                     <Input label="Url destino" type="text" name="urlDestino" value={ urlDestino } changeEvent={ handleEvent } placeholder={"Ingresa el enlace a recortar"}/>
-                    <Input label="Alias Url (Opcional)" type="text" name="customUrl" value={ customUrl } changeEvent={ handleEvent } placeholder={"Personaliza tu URL recortado"}/>
+                    <Input label="Alias Url (Opcional)" type="text" name="customUrl" value={ customUrl } changeEvent={ handleEvent } placeholder={"Ej: mi-enlace (espacios y tildes se convierten solos)"}/>
+                    { customUrl && (
+                        <p className="px-3 -mt-1 text-sm opacity-70 break-all">
+                            Tu enlace: { import.meta.env.VITE_BACKEND_URL }/{ aliasFinal(customUrl) }
+                        </p>
+                    )}
                     <Input label="Descripción (Opcional)" as="textarea" name="descripcion" value={ descripcion } changeEvent={ handleEvent } placeholder={"Ingresa una descripcion de tu URL"}/>
                     <div className='flex justify-between'>
                         <button

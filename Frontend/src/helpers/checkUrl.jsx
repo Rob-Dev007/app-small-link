@@ -1,9 +1,9 @@
+// Igual que el backend: solo se aceptan enlaces http:// o https://
 const checkUrl = (url)=>{
     try{
-        new URL(url);
-        return true;
-    }catch(error){
-        console.log(error);
+        const { protocol } = new URL(url.trim());
+        return protocol === 'http:' || protocol === 'https:';
+    }catch{
         return false;
     }
 }
