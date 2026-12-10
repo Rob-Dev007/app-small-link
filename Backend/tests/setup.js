@@ -4,6 +4,8 @@ import mongoose from 'mongoose';
 import { MongoMemoryServer } from 'mongodb-memory-server-core';
 import User from '../src/modules/identity/user.model.js';
 import Url from '../src/modules/links/url.model.js';
+import Visita from '../src/modules/analytics/visita.model.js';
+import { esperarPendientes } from '../src/shared/events/eventBus.js';
 
 let mongo;
 
@@ -12,11 +14,13 @@ beforeAll(async () => {
     mongo = await MongoMemoryServer.create({ instance: { launchTimeout: 60000 } });
     await mongoose.connect(mongo.getUri());
     // Crear los índices únicos (correo, alias) antes de probar duplicados
-    await Promise.all([User.init(), Url.init()]);
+    await Promise.all([User.init(), Url.init(), Visita.init()]);
 });
 
 afterEach(async () => {
-    await Promise.all([User.deleteMany({}), Url.deleteMany({})]);
+    // Que ningún evento en segundo plano escriba en el siguiente test
+    await esperarPendientes();
+    await Promise.all([User.deleteMany({}), Url.deleteMany({}), Visita.deleteMany({})]);
 });
 
 afterAll(async () => {

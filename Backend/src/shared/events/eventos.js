@@ -1,0 +1,14 @@
+// Catálogo de eventos: el contrato entre módulos.
+// Quien publica y quien escucha solo comparten estos nombres y la forma de los datos.
+
+export const EVENTOS = Object.freeze({
+    // identity -> { nombres, apellidos, correo, token }
+    USUARIO_REGISTRADO: 'identity.usuario_registrado',
+
+    // identity -> { nombres, apellidos, correo, token }
+    RECUPERACION_SOLICITADA: 'identity.recuperacion_solicitada',
+
+    // redirect -> { linkId, ownerId, fecha, referer }
+    //   ownerId es null en los enlaces públicos; referer es solo el dominio de origen o null
+    LINK_VISITADO: 'redirect.link_visitado',
+});

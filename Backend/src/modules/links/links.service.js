@@ -83,14 +83,17 @@ export const crearPublica = async (urlDestino) => {
     return url.shortUrlId;
 };
 
-// Devuelve la URL de destino de un código o alias y cuenta el clic
-export const resolverDestino = async (codigo) => {
-    const url = await urls.resolverYContarClic(codigo);
+// Resuelve un código corto o alias. No cuenta el clic: eso ocurre al recibir
+// el evento LINK_VISITADO, para que la redirección no espere a la escritura.
+export const resolverEnlace = async (codigo) => {
+    const url = await urls.buscarPorCodigo(codigo);
     if (!url) {
         throw new AppError(404, 'No existe url disponible');
     }
     if (url.expiresAt && url.expiresAt < Date.now()) {
         throw new AppError(410, 'Este enlace ha expirado');
     }
-    return url.urlDestino;
+    return { linkId: url._id, ownerId: url.userId ?? null, urlDestino: url.urlDestino };
 };
+
+export const sumarClic = (linkId) => urls.sumarClic(linkId);

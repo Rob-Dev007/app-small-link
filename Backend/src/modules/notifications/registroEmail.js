@@ -1,4 +1,5 @@
 import sendEmail from './sendEmail.js';
+import escapeHtml from './escapeHtml.js';
 
 //Configuración de registro con Brevo Apikey (producción)
 /**const registroEmail = async ({ nombres, apellidos, correo, token }) => {
@@ -43,7 +44,7 @@ const registroEmail = async ({ nombres, apellidos, correo, token }) => {
   const subject = "Comprueba tu cuenta en small link app";
 
   const html = `
-          <p>Hola ${nombres} ${apellidos}, este es el sistema de <b>small link app</b></p>
+          <p>Hola ${escapeHtml(nombres)} ${escapeHtml(apellidos)}, este es el sistema de <b>small link app</b></p>
           <p>
             Para registrar tu cuenta, ingresa al siguiente enlace:
             <a href="${process.env.URL_FRONTEND}/confirmar/${token}">
@@ -58,7 +59,7 @@ const registroEmail = async ({ nombres, apellidos, correo, token }) => {
 
           Para registrar tu cuenta en small-link App, visita el siguiente enlace:
 
-          ${process.env.URL_FRONTEND}/confirmar/${token}}
+          ${process.env.URL_FRONTEND}/confirmar/${token}
 
           Si tu no te registraste, ignora este mensaje.
   `

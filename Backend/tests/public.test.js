@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import Url from '../src/modules/links/url.model.js';
+import Visita from '../src/modules/analytics/visita.model.js';
+import { esperarPendientes } from '../src/shared/events/eventBus.js';
 import { api } from './helpers.js';
 
 describe('Acortador público', () => {
@@ -27,7 +29,33 @@ describe('Redirección', () => {
 
         expect(res.status).toBe(302);
         expect(res.headers.location).toBe('https://example.com/destino');
+
+        // El clic se cuenta en segundo plano (evento LINK_VISITADO)
+        await esperarPendientes();
         expect((await Url.findById(url._id)).clicks).toBe(1);
+    });
+
+    it('registra la visita en analytics guardando solo el dominio de origen', async () => {
+        const { _id } = await Url.create({ urlDestino: 'https://example.com', userId: null });
+
+        await api().get(`/${(await Url.findById(_id)).shortUrlId}`)
+            .set('Referer', 'https://twitter.com/usuario/status/123?utm=x');
+        await esperarPendientes();
+
+        const visitas = await Visita.find({ linkId: _id });
+        expect(visitas).toHaveLength(1);
+        expect(visitas[0].referer).toBe('twitter.com');
+        expect(visitas[0].ownerId).toBeNull();
+    });
+
+    it('un enlace caducado no suma clics ni visitas', async () => {
+        const caducado = await Url.create({ urlDestino: 'https://example.com', expiresAt: new Date(Date.now() - 1000) });
+
+        expect((await api().get(`/${caducado.shortUrlId}`)).status).toBe(410);
+        await esperarPendientes();
+
+        expect((await Url.findById(caducado._id)).clicks).toBe(0);
+        expect(await Visita.countDocuments({ linkId: caducado._id })).toBe(0);
     });
 
     it('redirige por alias', async () => {
