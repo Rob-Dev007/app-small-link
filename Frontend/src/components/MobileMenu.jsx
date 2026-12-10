@@ -53,23 +53,20 @@ const MobileMenu = ({ abierto, cerrar, secciones, conSesion }) => {
                 href={s.href}
                 onClick={cerrar}
                 tabIndex={abierto ? 0 : -1}
-                className="group flex items-baseline gap-4 border-b border-zinc-900/10 py-4 dark:border-white/10"
+                className="group flex items-center gap-4 border-b border-zinc-900/10 py-4 dark:border-white/10"
               >
-                <span className="w-6 font-display text-lg italic text-zinc-400 dark:text-zinc-500">
-                  {String(i + 1).padStart(2, "0")}
-                </span>
                 <span className="flex-1 text-[2rem] font-semibold leading-none tracking-[-0.03em] text-zinc-950 transition group-hover:translate-x-1 group-active:translate-x-1 dark:text-white">
                   {s.texto}
                 </span>
-                <FiArrowUpRight className="h-5 w-5 self-center text-zinc-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-primary-light" />
+                <FiArrowUpRight className="h-5 w-5 text-zinc-400 transition group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary dark:group-hover:text-primary-light" />
               </a>
             </li>
           ))}
         </ul>
 
-        <div style={entrada(secciones.length)} className={`mt-8 flex items-center justify-between ${item}`}>
-          <span className="text-sm font-medium text-zinc-500 dark:text-zinc-400">Tema</span>
-          <ThemeToggle />
+        <div style={entrada(secciones.length)} className={`mt-10 ${item}`}>
+          <p className="mb-3 text-base font-semibold text-zinc-950 dark:text-white">Tema</p>
+          <ThemeToggle grande />
         </div>
 
         <div style={entrada(secciones.length + 1)} className={`mt-auto space-y-3 pt-10 ${item}`}>
