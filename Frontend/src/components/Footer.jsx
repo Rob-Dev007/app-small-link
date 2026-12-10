@@ -18,6 +18,7 @@ const Footer = ()=>(
                     <ul className="mt-3 space-y-2 text-slate-500 dark:text-zinc-400">
                         <li><a href="/#como-funciona" className="hover:text-slate-900 dark:hover:text-white">Cómo funciona</a></li>
                         <li><a href="/#funciones" className="hover:text-slate-900 dark:hover:text-white">Funciones</a></li>
+                        <li><a href="/#preguntas" className="hover:text-slate-900 dark:hover:text-white">Preguntas</a></li>
                     </ul>
                 </div>
                 <div>

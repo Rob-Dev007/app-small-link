@@ -9,6 +9,7 @@ module.exports = {
     extend: {
       fontFamily: {
         sans: ['"Plus Jakarta Sans"', 'ui-sans-serif', 'system-ui', 'sans-serif'],
+        display: ['"Instrument Serif"', 'ui-serif', 'Georgia', 'serif'],
       },
       colors: {
         primary: {
@@ -22,6 +23,19 @@ module.exports = {
         },
       },
       keyframes: {
+        aurora: {
+          '0%, 100%': { transform: 'translate(0, 0) scale(1)' },
+          '33%': { transform: 'translate(6%, 4%) scale(1.08)' },
+          '66%': { transform: 'translate(-5%, 6%) scale(0.95)' },
+        },
+        float: {
+          '0%, 100%': { transform: 'translateY(0)' },
+          '50%': { transform: 'translateY(-8px)' },
+        },
+        shine: {
+          '0%': { backgroundPosition: '200% 0' },
+          '100%': { backgroundPosition: '-200% 0' },
+        },
         'fade-up': {
           '0%': { opacity: '0', transform: 'translateY(8px)' },
           '100%': { opacity: '1', transform: 'translateY(0)' },
@@ -29,6 +43,10 @@ module.exports = {
       },
       animation: {
         'fade-up': 'fade-up 0.35s ease-out both',
+        aurora: 'aurora 18s ease-in-out infinite',
+        'aurora-slow': 'aurora 26s ease-in-out infinite reverse',
+        float: 'float 6s ease-in-out infinite',
+        shine: 'shine 6s linear infinite',
       },
     },
   },

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { FiGithub, FiMenu, FiX } from "react-icons/fi";
 import Logo from "./ui/Logo";
@@ -9,7 +9,8 @@ import { REPO_URL } from "../config/enlaces";
 const SECCIONES = [
   { href: "/#como-funciona", texto: "Cómo funciona" },
   { href: "/#funciones", texto: "Funciones" },
-  { href: "/#planes", texto: "Sin cuenta vs. con cuenta" },
+  { href: "/#planes", texto: "Precio" },
+  { href: "/#preguntas", texto: "Preguntas" },
 ];
 
 const Header = () => {
@@ -18,14 +19,30 @@ const Header = () => {
   const conSesion = Boolean(auth?._id);
   const cerrar = () => setAbierto(false);
 
+  // Transparente arriba del todo; con fondo difuminado al hacer scroll
+  const [conScroll, setConScroll] = useState(false);
+  useEffect(() => {
+    const alMover = () => setConScroll(window.scrollY > 8);
+    alMover();
+    window.addEventListener("scroll", alMover, { passive: true });
+    return () => window.removeEventListener("scroll", alMover);
+  }, []);
+  const solido = conScroll || abierto;
+
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200/80 bg-white/80 backdrop-blur-lg dark:border-zinc-800/80 dark:bg-zinc-950/80">
+    <header
+      className={`sticky top-0 z-40 border-b transition-colors duration-300 ${
+        solido
+          ? "border-zinc-900/10 bg-white/75 backdrop-blur-xl dark:border-white/10 dark:bg-zinc-950/75"
+          : "border-transparent bg-transparent"
+      }`}
+    >
       <nav className="container-app flex h-16 items-center justify-between gap-4" aria-label="Principal">
         <Logo />
 
         <div className="hidden items-center gap-1 md:flex">
           {SECCIONES.map((s) => (
-            <a key={s.href} href={s.href} className="btn-ghost px-3 py-2 font-medium">
+            <a key={s.href} href={s.href} className="rounded-lg px-3 py-2 text-sm font-medium text-zinc-600 transition hover:text-zinc-950 dark:text-zinc-400 dark:hover:text-white">
               {s.texto}
             </a>
           ))}
@@ -41,7 +58,7 @@ const Header = () => {
           ) : (
             <>
               <Link to="/login" className="btn-ghost">Iniciar sesión</Link>
-              <Link to="/registrar" className="btn-primary">Crear cuenta</Link>
+              <Link to="/registrar" className="btn bg-zinc-950 text-white hover:bg-zinc-800 dark:bg-white dark:text-zinc-950 dark:hover:bg-zinc-200">Crear cuenta</Link>
             </>
           )}
         </div>
