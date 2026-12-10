@@ -1,6 +1,7 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
-import { FiGithub, FiMenu, FiX } from "react-icons/fi";
+import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
+import { FiGithub } from "react-icons/fi";
+import MobileMenu from "./MobileMenu";
 import Logo from "./ui/Logo";
 import ThemeToggle from "./ui/ThemeToggle";
 import UseAuth from "../hooks/UseAuth";
@@ -17,7 +18,17 @@ const Header = () => {
   const [abierto, setAbierto] = useState(false);
   const { auth } = UseAuth();
   const conSesion = Boolean(auth?._id);
-  const cerrar = () => setAbierto(false);
+  const cerrar = useCallback(() => setAbierto(false), []);
+  const { pathname } = useLocation();
+
+  // Se cierra al cambiar de página o si la ventana pasa a tamaño escritorio
+  useEffect(() => cerrar(), [pathname, cerrar]);
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 768px)");
+    const alCambiar = (e) => e.matches && cerrar();
+    mq.addEventListener("change", alCambiar);
+    return () => mq.removeEventListener("change", alCambiar);
+  }, [cerrar]);
 
   // Transparente arriba del todo; con fondo difuminado al hacer scroll
   const [conScroll, setConScroll] = useState(false);
@@ -27,7 +38,8 @@ const Header = () => {
     window.addEventListener("scroll", alMover, { passive: true });
     return () => window.removeEventListener("scroll", alMover);
   }, []);
-  const solido = conScroll || abierto;
+  // Con el menú abierto el header se funde con la capa del menú
+  const solido = conScroll && !abierto;
 
   return (
     <header
@@ -65,39 +77,21 @@ const Header = () => {
 
         <button
           type="button"
-          className="btn-icon md:hidden"
+          className="relative z-50 flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-white/60 backdrop-blur transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 md:hidden"
           onClick={() => setAbierto((v) => !v)}
           aria-expanded={abierto}
           aria-controls="menu-movil"
           aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
         >
-          {abierto ? <FiX className="h-5 w-5" /> : <FiMenu className="h-5 w-5" />}
+          {/* Dos líneas que se convierten en una X */}
+          <span aria-hidden="true" className="relative block h-3 w-4">
+            <span className={`absolute left-0 block h-[1.5px] w-4 rounded-full bg-zinc-900 transition-all duration-300 ease-out dark:bg-white ${abierto ? "top-1/2 -translate-y-1/2 rotate-45" : "top-0.5"}`} />
+            <span className={`absolute left-0 block h-[1.5px] rounded-full bg-zinc-900 transition-all duration-300 ease-out dark:bg-white ${abierto ? "top-1/2 w-4 -translate-y-1/2 -rotate-45" : "bottom-0.5 w-2.5"}`} />
+          </span>
         </button>
       </nav>
 
-      {abierto && (
-        <div id="menu-movil" className="animate-fade-up border-t border-slate-200 dark:border-zinc-800 md:hidden">
-          <div className="container-app flex flex-col gap-1 py-4">
-            {SECCIONES.map((s) => (
-              <a key={s.href} href={s.href} onClick={cerrar} className="btn-ghost justify-start">
-                {s.texto}
-              </a>
-            ))}
-            <div className="my-2 flex items-center justify-between px-4">
-              <span className="text-sm text-slate-500 dark:text-zinc-400">Tema</span>
-              <ThemeToggle />
-            </div>
-            {conSesion ? (
-              <Link to="/dashboard" onClick={cerrar} className="btn-primary">Ir al panel</Link>
-            ) : (
-              <div className="grid grid-cols-2 gap-2">
-                <Link to="/login" onClick={cerrar} className="btn-secondary">Iniciar sesión</Link>
-                <Link to="/registrar" onClick={cerrar} className="btn-primary">Crear cuenta</Link>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
+      <MobileMenu abierto={abierto} cerrar={cerrar} secciones={SECCIONES} conSesion={conSesion} />
     </header>
   );
 };
