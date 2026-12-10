@@ -32,6 +32,22 @@ module.exports = {
           '0%, 100%': { transform: 'translateY(0)' },
           '50%': { transform: 'translateY(-8px)' },
         },
+        typing: {
+          '0%': { width: '0' },
+          '100%': { width: '100%' },
+        },
+        caret: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0' },
+        },
+        grow: {
+          '0%': { transform: 'scaleY(0.15)' },
+          '100%': { transform: 'scaleY(1)' },
+        },
+        progreso: {
+          '0%': { transform: 'scaleX(0)' },
+          '100%': { transform: 'scaleX(1)' },
+        },
         shine: {
           '0%': { backgroundPosition: '200% 0' },
           '100%': { backgroundPosition: '-200% 0' },
@@ -47,6 +63,9 @@ module.exports = {
         'aurora-slow': 'aurora 26s ease-in-out infinite reverse',
         float: 'float 6s ease-in-out infinite',
         shine: 'shine 6s linear infinite',
+        typing: 'typing 1.6s steps(38, end) both',
+        caret: 'caret 1s step-end infinite',
+        grow: 'grow 0.9s cubic-bezier(0.16,1,0.3,1) both',
       },
     },
   },
