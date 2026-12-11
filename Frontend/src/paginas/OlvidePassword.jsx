@@ -1,76 +1,60 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
+import { FiMail } from "react-icons/fi";
 import Alerta from "../helpers/Alerta";
 import clienteAxios from "../config/axios";
-import UseTheme from "../hooks/UseTheme";
 import Input from "../utils/input";
-import Button from "../utils/button";
+import AuthLayout from "../components/AuthLayout";
+import Spinner from "../components/ui/Spinner";
 
 const OlvidePassword = ()=>{
-
     const [ correo, setCorreo ] = useState('');
     const [ alerta, setAlerta ] = useState({});
-
-    const { theme } = UseTheme();
+    const [ enviando, setEnviando ] = useState(false);
 
     const handleSubmit = async e=>{
         e.preventDefault();
 
-        if(!correo.trim() || !correo.includes('@') || !correo.includes('.')){
-            setAlerta({
-                msg: 'Ingrese un correo válido',
-                error: true
-            });
+        if(!/^\S+@\S+\.\S+$/.test(correo.trim())){
+            setAlerta({ msg: 'Escribe un correo válido', error: true });
             return;
-        };
+        }
 
+        setEnviando(true);
         try{
-            const { data } = await clienteAxios.post('/user/olvide-password', { correo });
-            
-            setAlerta({
-                msg: data.msg,
-                error: false
-            })
-
+            const { data } = await clienteAxios.post('/user/olvide-password', { correo: correo.trim() });
+            setAlerta({ msg: data.msg, error: false });
         }catch(error){
             setAlerta({
-                msg: error.response?.data?.msg || 'Error del servidor, intente nuevamente',
+                msg: error.response?.data?.msg || 'Error del servidor, inténtalo de nuevo',
                 error: true
             });
-        };
-    }
+        }finally{
+            setEnviando(false);
+        }
+    };
 
     const changeEvent = (e)=>{
-        const value = e.target.value;
-        setCorreo(value);
-
-        if(value.trim() !== ''){
-        setAlerta({});
-    }
-    }
-
-    const { msg } = alerta;
+        setCorreo(e.target.value);
+        if(alerta.msg) setAlerta({});
+    };
 
     return(
-        <div id="olvide-password" className="md:mx-auto p-2 flex flex-col items-center justify-center">
-            <h2 className="font-bold text-4xl text-center text-secondary my-8 md:my-12">Recupera tu cuenta</h2>
-            {msg && <Alerta 
-                alerta={ alerta }
-            />}
-            <form 
-                onSubmit={ handleSubmit }
-                className={`${theme ==='dark' ? 'bg-black/25' : 'bg-white'} flex flex-col px-6 py-8 gap-2 shadow-xl rounded-xl my-24`}>
-                <Input label={"Correo"} type={"email"} name={"correo"} value={ correo } changeEvent={ changeEvent } placeholder={"Ingresa tu correo"}/>
-                <Button type={"submit"} className="block text-center mt-3 text-lg rounded-full border-4 p-2 hover:bg-gradient-to-r from-secondary to-accent hover:text-white transition-all duration-500 transform ease-out font-bold my-2">Enviar instrucciones</Button>
-                <nav className="md:flex md:justify-between gap-4">
-                    <Link to='/Login'  className="block text-center my-1 text-sm hover:text-gray-500">¿Ya tienes una cuenta? <strong>Ingresa</strong></Link>
-                    <Link to='/registrar'  className="block text-center my-1 text-sm hover:text-gray-500">¿No tienes una cuenta? <strong>Registrate</strong></Link>
-                </nav>
+        <AuthLayout
+            titulo="Recupera tu" acento="acceso"
+            subtitulo="Te enviaremos un correo con un enlace para crear una contraseña nueva."
+            pie={<>¿Te acordaste? <Link to="/login" className="link">Inicia sesión</Link></>}
+        >
+            <form onSubmit={ handleSubmit } noValidate className="space-y-5">
+                <Input label="Correo" type="email" name="correo" value={ correo } onChange={ changeEvent }
+                    placeholder="tu@correo.com" icon={ FiMail } autoComplete="email" autoFocus />
+                <Alerta alerta={ alerta } />
+                <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
+                    { enviando ? <><Spinner /> Enviando…</> : 'Enviar instrucciones' }
+                </button>
             </form>
-            
-        </div>
+        </AuthLayout>
     )
-    
 };
 
 export default OlvidePassword;

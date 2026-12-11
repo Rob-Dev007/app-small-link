@@ -1,70 +1,73 @@
 import { Link, useNavigate } from "react-router-dom";
 import { useState } from "react";
+import { FiMail, FiLock, FiArrowRight } from "react-icons/fi";
 import UseAuth from "../hooks/UseAuth";
-import UseTheme from "../hooks/UseTheme";
 import Alerta from "../helpers/Alerta";
 import clienteAxios from "../config/axios";
-import Button from "../utils/button";
 import Input from "../utils/input";
+import AuthLayout from "../components/AuthLayout";
+import Spinner from "../components/ui/Spinner";
 
 const Login = ()=>{
-
-    const [ correo, setCorreo] = useState('');
+    const [ correo, setCorreo ] = useState('');
     const [ password, setPassword ] = useState('');
     const [ alerta, setAlerta ] = useState({});
+    const [ enviando, setEnviando ] = useState(false);
 
     const navigate = useNavigate();
-
     const { setAuth } = UseAuth();
-    const { theme } = UseTheme();
 
     const handleSubmit = async e=>{
         e.preventDefault();
 
-        if( [correo, password].includes('') ){
-            setAlerta({
-                msg: 'Todos los campos son obligatorios',
-                error: true
-            });
+        if(!correo.trim() || !password){
+            setAlerta({ msg: 'Escribe tu correo y tu contraseña', error: true });
             return;
         }
 
+        setEnviando(true);
         try{
-            const { data } = await clienteAxios.post('user/login', { correo, password });
-            localStorage.setItem('token', data.token)
-            setAuth(data)
+            const { data } = await clienteAxios.post('user/login', { correo: correo.trim(), password });
+            localStorage.setItem('token', data.token);
+            setAuth(data);
             navigate('/dashboard');
-
         }catch(error){
             setAlerta({
-                msg: error.response.data.msg,
+                msg: error.response?.data?.msg || 'No se pudo iniciar sesión. Inténtalo de nuevo.',
                 error: true
-            })
+            });
+            setEnviando(false);
         }
     };
 
-    const { msg } = alerta;
-    return(
-        <div id="login" className="container mx-auto p-4 md:grid md:grid-col justify-center items-center">
-             <h2 className="font-bold text-4xl text-center text-secondary my-8 md:my-12">Ingresa a tu cuenta</h2>
-            { msg && 
-            <Alerta 
-                alerta={ alerta }
-            /> }
-            <form 
-            onSubmit={ handleSubmit }
-            className={`${theme ==='dark' ? 'bg-black/25' : 'bg-white'} flex flex-col px-4 py-8 gap-2 shadow-xl rounded-xl my-10`}>
-                <Input label={ "Correo" } type={ "email" } name={ correo }  placeholder={ "Ingresa tu email" } changeEvent= { e => setCorreo(e.target.value) }/>
-                <Input label={ "Password" } type={ "password" } name={ password }  placeholder={ "Ingresa tu contraseña" } changeEvent= { e => setPassword(e.target.value) }/>
-                <Button className="block text-center mt-3 text-lg rounded-full border-4 p-2 hover:bg-gradient-to-r from-secondary to-accent hover:text-white transition-all duration-500 transform ease-out font-bold my-2" type="submit">Inicia sesión</Button> 
-                <nav className="md:flex md:justify-between gap-6">
-                    <Link className="block text-center my-1 text-sm hover:text-gray-500" to='/registrar'>¿No tienes una cuenta? <strong> Registrate</strong></Link>
-                    <Link className="block text-center my-1 text-sm hover:text-gray-500"to='/olvide-password'>¿Olvidaste tu contraseña? <strong>Recuperala</strong></Link>
-                </nav>
-            </form>
-        </div>
-    )
+    const limpiar = (setter)=> (e)=>{
+        setter(e.target.value);
+        if(alerta.msg) setAlerta({});
+    };
 
+    return(
+        <AuthLayout
+            titulo="Bienvenido" acento="de nuevo"
+            subtitulo="Inicia sesión para ver y gestionar tus enlaces."
+            pie={<>¿No tienes cuenta? <Link to="/registrar" className="link">Regístrate gratis</Link></>}
+        >
+            <form onSubmit={ handleSubmit } noValidate className="space-y-5">
+                <Input label="Correo" type="email" name="correo" value={ correo } onChange={ limpiar(setCorreo) }
+                    placeholder="tu@correo.com" icon={ FiMail } autoComplete="email" autoFocus />
+                <div>
+                    <Input label="Contraseña" type="password" name="password" value={ password } onChange={ limpiar(setPassword) }
+                        placeholder="Tu contraseña" icon={ FiLock } autoComplete="current-password" />
+                    <div className="mt-2 text-right">
+                        <Link to="/olvide-password" className="link text-sm">¿Olvidaste tu contraseña?</Link>
+                    </div>
+                </div>
+                <Alerta alerta={ alerta } />
+                <button type="submit" disabled={ enviando } className="btn-premium h-12 w-full">
+                    { enviando ? <><Spinner /> Entrando…</> : <>Iniciar sesión <FiArrowRight /></> }
+                </button>
+            </form>
+        </AuthLayout>
+    )
 };
 
 export default Login;

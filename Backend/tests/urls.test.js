@@ -83,6 +83,26 @@ describe('Listar URLs', () => {
         expect(regex.body.total).toBe(0);
     });
 
+    it('incluye el resumen de todos los enlaces del usuario, sin importar la búsqueda', async () => {
+        const yo = await usuarioConToken();
+        const otro = await usuarioConToken();
+        const a = await crear(yo.auth, { urlDestino: 'https://a.com', customUrl: 'promo-a' });
+        await crear(yo.auth, { urlDestino: 'https://b.com' });
+        await crear(otro.auth, { urlDestino: 'https://otro.com' });
+        await Url.updateOne({ _id: a.body._id }, { clicks: 5 });
+
+        const res = await api().get('/api/urls').query({ search: 'nada' }).set(yo.auth);
+
+        expect(res.body.total).toBe(0);
+        expect(res.body.resumen).toEqual({ enlaces: 2, clics: 5, maxClics: 5 });
+    });
+
+    it('el resumen es cero si el usuario no tiene enlaces', async () => {
+        const { auth } = await usuarioConToken();
+        const res = await api().get('/api/urls').set(auth);
+        expect(res.body.resumen).toEqual({ enlaces: 0, clics: 0, maxClics: 0 });
+    });
+
     it('usa valores por defecto si la paginación no es válida', async () => {
         const { auth } = await usuarioConToken();
         const res = await api().get('/api/urls?page=-3&limit=999').set(auth);

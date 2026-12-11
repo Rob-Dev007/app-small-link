@@ -1,6 +1,5 @@
 import { BrowserRouter }  from 'react-router-dom';
 import AppContent from './components/appContent';
-import './App.css';
 
 import { AuthProvider } from './context/AuthProvider';
 import { ThemeProvider } from './context/themeProvider';

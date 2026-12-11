@@ -56,7 +56,7 @@ export const listar = async (userId, { search, page, limit }) => {
         filtro.$or = [{ customUrl: { $regex: escapeRegex(search.trim().slice(0, 100)), $options: 'i' } }];
     }
 
-    const total = await urls.contar(filtro);
+    const [total, resumen] = await Promise.all([urls.contar(filtro), urls.resumen(userId)]);
     const totalPages = Math.ceil(total / limit);
     const currentPage = Math.min(page, totalPages || 1);
     const skip = (currentPage - 1) * limit;
@@ -69,6 +69,7 @@ export const listar = async (userId, { search, page, limit }) => {
         hasPrevPage: currentPage > 1,
         hasNextPage: currentPage < totalPages,
         pageSize: limit,
+        resumen,
     };
 };
 

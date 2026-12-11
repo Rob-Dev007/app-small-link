@@ -2,46 +2,45 @@ import { createContext, useState, useEffect } from "react";
 
 const ThemeContext = createContext();
 
+const CLAVE = 'tema';
+const consulta = () => window.matchMedia('(prefers-color-scheme: dark)');
+
+// preferencia: lo que eligió la persona ('light' | 'dark' | 'system')
+// theme: el tema que se ve realmente ('light' | 'dark')
 export const ThemeProvider = ({ children })=>{
-    const [ theme, setTheme ] = useState('light');
-
-    const lightTheme = ()=> setTheme('light');
-    const darkTheme = ()=> setTheme('dark');
-
-    const detectSystem = ()=>{
-      if(window.matchMedia && window.matchMedia('prefers-color-scheme: dark').matches){
-        setTheme('dark');
-      }else{
-        setTheme('light');
-      }
-    };
+    const [ preferencia, setPreferencia ] = useState(()=> localStorage.getItem(CLAVE) || 'system');
+    const [ sistemaOscuro, setSistemaOscuro ] = useState(()=> consulta().matches);
 
     useEffect(()=>{
-      detectSystem();
+      const mq = consulta();
+      const alCambiar = (e)=> setSistemaOscuro(e.matches);
+      mq.addEventListener('change', alCambiar);
+      return ()=> mq.removeEventListener('change', alCambiar);
+    },[]);
 
-      const mediaQuery = window.matchMedia(('prefers-color-scheme : dark'));
+    const theme = preferencia === 'system' ? (sistemaOscuro ? 'dark' : 'light') : preferencia;
 
-      mediaQuery.addEventListener('change', detectSystem);
+    useEffect(()=>{
+      document.documentElement.classList.toggle('dark', theme === 'dark');
+    },[theme]);
 
-      return()=>{
-        mediaQuery.removeEventListener('change', detectSystem);
-      }
-    },[])
+    const cambiarTema = (valor)=>{
+      setPreferencia(valor);
+      localStorage.setItem(CLAVE, valor);
+    };
 
     return(
-        <ThemeContext.Provider 
-        value={
-          { 
-            theme, 
-            setTheme,
-            darkTheme,
-            lightTheme,
-            detectSystem
-          }
-          }>
+        <ThemeContext.Provider
+        value={{
+            theme,
+            preferencia,
+            cambiarTema,
+            lightTheme: ()=> cambiarTema('light'),
+            darkTheme: ()=> cambiarTema('dark'),
+            detectSystem: ()=> cambiarTema('system'),
+        }}>
             { children }
         </ThemeContext.Provider>
-
     );
 };
 
