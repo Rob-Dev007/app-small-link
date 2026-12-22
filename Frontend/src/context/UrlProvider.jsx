@@ -1,17 +1,11 @@
 import { createContext, useState, useEffect, useCallback } from "react";
 import clienteAxios from "../config/axios";
 import UseAuth from "../hooks/UseAuth";
+import authConfig from "../config/authConfig";
 
 const UrlContext = createContext();
 
 const LIMITE = 8;
-
-const authConfig = () => ({
-    headers: {
-        "Content-Type": "application/json",
-        Authorization: `Bearer ${localStorage.getItem('token')}`
-    }
-});
 
 export const UrlProvider = ({ children })=>{
 
