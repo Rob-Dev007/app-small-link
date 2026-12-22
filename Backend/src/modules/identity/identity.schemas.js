@@ -35,6 +35,22 @@ export const tokenParamsSchema = {
     params: z.object({ token }),
 };
 
+export const actualizarPerfilSchema = {
+    body: z.object({
+        nombres: nombre('El nombre'),
+        apellidos: nombre('El apellido'),
+    }),
+};
+
+export const cambiarPasswordSchema = {
+    body: z.object({
+        actual: z.string({ error: 'Escribe tu contraseña actual' })
+            .min(1, { error: 'Escribe tu contraseña actual' })
+            .max(72),
+        nueva: passwordNuevo,
+    }),
+};
+
 export const nuevoPasswordSchema = {
     params: z.object({ token }),
     body: z.object({ password: passwordNuevo }),

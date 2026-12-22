@@ -34,3 +34,13 @@ export const nuevoPassword = async (req, res) => {
 export const obtenerPerfil = (req, res) => {
     res.send({ user: req.user });
 };
+
+export const actualizarPerfil = async (req, res) => {
+    const user = await identity.actualizarPerfil(req.user._id, req.body);
+    res.json({ msg: 'Datos actualizados', user });
+};
+
+export const cambiarPassword = async (req, res) => {
+    await identity.cambiarPassword(req.user._id, req.body);
+    res.json({ msg: 'Contraseña actualizada' });
+};

@@ -47,6 +47,8 @@ export const autenticar = async ({ correo, password }) => {
         _id: user._id,
         nombres: user.nombres,
         apellidos: user.apellidos,
+        // Para que el panel muestre el correo sin esperar a recargar el perfil
+        correo: user.correo,
         token: generarJWT(user.id),
     };
 };
@@ -82,6 +84,36 @@ export const nuevoPassword = async (token, password) => {
 
     user.token = null;
     user.password = password;
+    await usuarios.guardar(user);
+};
+
+// Solo nombre y apellidos: cambiar el correo exigiría volver a confirmarlo
+export const actualizarPerfil = async (userId, { nombres, apellidos }) => {
+    const user = await usuarios.buscarPorId(userId);
+    if (!user) {
+        throw new AppError(404, 'Usuario no encontrado');
+    }
+
+    user.nombres = nombres;
+    user.apellidos = apellidos;
+    await usuarios.guardar(user);
+
+    return { _id: user._id, nombres: user.nombres, apellidos: user.apellidos, correo: user.correo };
+};
+
+export const cambiarPassword = async (userId, { actual, nueva }) => {
+    const user = await usuarios.buscarPorId(userId);
+    if (!user) {
+        throw new AppError(404, 'Usuario no encontrado');
+    }
+    if (!(await user.comprobarPassword(actual))) {
+        throw new AppError(400, 'La contraseña actual no es correcta');
+    }
+    if (await user.comprobarPassword(nueva)) {
+        throw new AppError(400, 'La nueva contraseña debe ser distinta de la actual');
+    }
+
+    user.password = nueva; // el modelo la hashea al guardar
     await usuarios.guardar(user);
 };
 

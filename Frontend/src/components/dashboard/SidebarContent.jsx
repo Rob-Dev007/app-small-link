@@ -1,5 +1,5 @@
 import { Link, NavLink } from "react-router-dom";
-import { FiArrowUpRight, FiBarChart2, FiGithub, FiGrid, FiHome, FiLink, FiLogOut, FiPlus } from "react-icons/fi";
+import { FiArrowUpRight, FiBarChart2, FiGithub, FiGrid, FiHome, FiLink, FiLogOut, FiPlus, FiSettings } from "react-icons/fi";
 import Logo from "../ui/Logo";
 import ThemeToggle from "../ui/ThemeToggle";
 import { REPO_URL } from "../../config/enlaces";
@@ -121,11 +121,21 @@ const SidebarContent = ({ usuario, resumen, onCerrarSesion, onNavegar, demo = fa
                     <span aria-hidden="true" className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-primary to-secondary text-xs font-semibold text-white">
                         { iniciales(usuario) }
                     </span>
-                    <div className="min-w-0 flex-1">
+                    <Link to="/dashboard/configuracion" onClick={ onNavegar } tabIndex={ tab } className="min-w-0 flex-1 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50" title="Configuración de la cuenta">
                         <p className="truncate text-sm font-semibold text-zinc-950 dark:text-white">{ [usuario?.nombres, usuario?.apellidos].filter(Boolean).join(' ') }</p>
                         { usuario?.correo && <p className="truncate text-xs text-zinc-500 dark:text-zinc-400">{ usuario.correo }</p> }
-                    </div>
-                    <button type="button" onClick={ onCerrarSesion } tabIndex={ tab } className="btn-icon h-8 w-8 shrink-0 hover:!bg-red-500/10 hover:!text-red-600 dark:hover:!text-red-400" aria-label="Cerrar sesión" title="Cerrar sesión">
+                    </Link>
+                    <NavLink
+                        to="/dashboard/configuracion"
+                        onClick={ onNavegar }
+                        tabIndex={ tab }
+                        className={({ isActive })=> `btn-icon h-8 w-8 shrink-0 ${isActive && !demo ? '!bg-zinc-900/5 !text-primary dark:!bg-white/10 dark:!text-indigo-300' : ''}`}
+                        aria-label="Configuración de la cuenta"
+                        title="Configuración"
+                    >
+                        <FiSettings className="h-4 w-4" />
+                    </NavLink>
+                    <button type="button" onClick={ onCerrarSesion } tabIndex={ tab } className="btn-icon -ml-1 h-8 w-8 shrink-0 hover:!bg-red-500/10 hover:!text-red-600 dark:hover:!text-red-400" aria-label="Cerrar sesión" title="Cerrar sesión">
                         <FiLogOut className="h-4 w-4" />
                     </button>
                 </div>

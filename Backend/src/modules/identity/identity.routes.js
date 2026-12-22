@@ -4,7 +4,10 @@ import requireAuth from './auth.middleware.js';
 import { authLimiter, registroLimiter } from '../../shared/middleware/rateLimiters.js';
 import asyncHandler from '../../shared/middleware/asyncHandler.js';
 import validate from '../../shared/middleware/validate.js';
-import { registroSchema, loginSchema, olvidePasswordSchema, tokenParamsSchema, nuevoPasswordSchema } from './identity.schemas.js';
+import {
+    registroSchema, loginSchema, olvidePasswordSchema, tokenParamsSchema, nuevoPasswordSchema,
+    actualizarPerfilSchema, cambiarPasswordSchema,
+} from './identity.schemas.js';
 
 const router = express.Router();
 
@@ -19,6 +22,11 @@ router.route('/olvide-password/:token')
     .post(authLimiter, validate(nuevoPasswordSchema), asyncHandler(controller.nuevoPassword));
 
 //Area Privada
-router.get('/perfil', requireAuth, controller.obtenerPerfil);
+router.route('/perfil')
+    .get(requireAuth, controller.obtenerPerfil)
+    .put(requireAuth, validate(actualizarPerfilSchema), asyncHandler(controller.actualizarPerfil));
+
+// Limitado como el login: comprobar la contraseña actual no debe permitir fuerza bruta
+router.put('/password', requireAuth, authLimiter, validate(cambiarPasswordSchema), asyncHandler(controller.cambiarPassword));
 
 export default router;
