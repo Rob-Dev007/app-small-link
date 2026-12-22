@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useCallback, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { FiArrowRight, FiBarChart2, FiCheck, FiCopy, FiEdit2, FiExternalLink, FiTrash2 } from 'react-icons/fi';
+import { FiArrowRight, FiBarChart2, FiCheck, FiCopy, FiEdit2, FiExternalLink, FiGrid, FiTrash2 } from 'react-icons/fi';
+import QrModal from './qr/QrModal';
 import useUrl from '../hooks/useUrl';
 import { confirmDelete, toast } from '../helpers/toast';
 
@@ -16,6 +17,8 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
     const { urlDestino, shortUrlId, customUrl, descripcion, clicks = 0, createdAt } = url;
     const { eliminarUrl } = useUrl();
     const [ copiado, setCopiado ] = useState(false);
+    const [ verQr, setVerQr ] = useState(false);
+    const cerrarQr = useCallback(()=> setVerQr(false), []);
 
     const codigo = customUrl || shortUrlId;
     const redirectUrl = `${import.meta.env.VITE_BACKEND_URL}/${codigo}`;
@@ -72,6 +75,9 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                         <button type="button" onClick={ handleCopy } tabIndex={ tab } className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Copiar enlace corto" title="Copiar">
                             { copiado ? <FiCheck className="h-3.5 w-3.5 text-emerald-500" /> : <FiCopy className="h-3.5 w-3.5" /> }
                         </button>
+                        <button type="button" onClick={ ()=> !demo && setVerQr(true) } tabIndex={ tab } className="-ml-1 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-zinc-900/5 hover:text-zinc-900 dark:hover:bg-white/10 dark:hover:text-white" aria-label="Ver código QR" title="Código QR">
+                            <FiGrid className="h-3.5 w-3.5" />
+                        </button>
                     </div>
                     <p className="mt-0.5 truncate text-sm text-zinc-500 dark:text-zinc-400" title={ urlDestino }>→ { urlDestino }</p>
                     { descripcion && (
@@ -114,6 +120,7 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                     <button type="button" onClick={ ()=> !demo && handleDelete() } tabIndex={ tab } className={`${accion} hover:!text-red-600`} aria-label="Eliminar enlace"><FiTrash2 className="h-4 w-4" /></button>
                 </div>
             </div>
+            { verQr && <QrModal url={ url } onClose={ cerrarQr } /> }
         </article>
     )
 };

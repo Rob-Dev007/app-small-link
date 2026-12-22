@@ -8,6 +8,7 @@ import OlvidePassword from "../paginas/OlvidePassword";
 import NuevoPassword from "../paginas/NuevoPassword";
 import Dashboard from "../paginas/Dashboard";
 import Estadisticas from "../paginas/Estadisticas";
+import CodigosQr from "../paginas/CodigosQr";
 import HeaderAndFooter from "../layout/HeaderAndFooter";
 import RutaProtegida from "../layout/RutasProtegidas";
 import AuthShell from "../layout/AuthShell";
@@ -30,6 +31,7 @@ const AppContent = ()=>(
       <Route path="/dashboard" element={ <RutaProtegida /> }>
           <Route index element={ <Dashboard /> } />
           <Route path='estadisticas' element={ <Estadisticas /> } />
+          <Route path='qr' element={ <CodigosQr /> } />
           <Route path='configuracion' element={ <Configuracion /> } />
       </Route>
     </Routes>
