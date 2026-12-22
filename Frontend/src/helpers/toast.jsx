@@ -1,49 +1,47 @@
-import Swal from "sweetalert2";
+// Notificaciones de la app sin dependencias externas.
+// toast() y confirmDelete() se pueden llamar desde cualquier sitio;
+// <Notificaciones /> (montado una vez en App) las dibuja.
 
-export const toast = ({icon, title}) => {
-  Swal.fire({
-    toast: true,
-    position: "top-end",
-    icon: icon,
-    title: title,
-    showConfirmButton: false,
-    timer: 4000,
-    timerProgressBar: true,
-    didOpen: (toast) => {
-      toast.onmouseenter = Swal.stopTimer;
-      toast.onmouseleave = Swal.resumeTimer;
-    }
-  });
+const suscriptores = new Set();
+let estado = { toasts: [], confirmacion: null };
+let siguienteId = 1;
+
+const emitir = (cambio)=>{
+    estado = { ...estado, ...cambio };
+    suscriptores.forEach((fn)=> fn(estado));
 };
 
-export const confirmDelete = async ({title, text, icon, cancelButton = true}) => {
-  const result = await Swal.fire({
-    title: title,
-    text: text,
-    icon: icon,
-    showCancelButton: cancelButton,
-    confirmButtonColor: "#dc2626",
-    cancelButtonColor: "#64748b",
-    confirmButtonText: "Sí, eliminar",
-    cancelButtonText: "Cancelar",
-    reverseButtons: true,
-    focusCancel: true,
-  });
-
-  return result;
+export const suscribirNotificaciones = (fn)=>{
+    suscriptores.add(fn);
+    fn(estado);
+    return ()=> suscriptores.delete(fn);
 };
 
-export const showAlert = ({title, text, icon, buttonText = 'Aceptar'})=>{
-         Swal.fire({
-                    title : title,
-                    text : text,
-                    icon : icon,
-                    confirmButtonText : buttonText,
-                    customClass :{
-                        popup: 'custom-popup',
-                        title: 'custom-title',
-                        confirmButton: 'custom-confirm-button'
-                    }
-                });
-    }
+const MAX_VISIBLES = 3;
 
+// icon: 'success' | 'error' | 'warning' | 'info'
+export const toast = ({ icon = 'info', title, text, duracion = 4000 })=>{
+    const id = siguienteId++;
+    emitir({ toasts: [ ...estado.toasts, { id, icon, title, text, duracion } ].slice(-MAX_VISIBLES) });
+    return id;
+};
+
+export const cerrarToast = (id)=>{
+    emitir({ toasts: estado.toasts.filter((t)=> t.id !== id) });
+};
+
+// Devuelve { isConfirmed } como antes, para no cambiar quien la llama
+export const confirmDelete = ({ title, text, confirmText = 'Sí, eliminar', cancelText = 'Cancelar' })=>
+    new Promise((resolve)=>{
+        // Si ya había una abierta, se cancela
+        estado.confirmacion?.resolver(false);
+        emitir({
+            confirmacion: {
+                title, text, confirmText, cancelText,
+                resolver: (isConfirmed)=>{
+                    emitir({ confirmacion: null });
+                    resolve({ isConfirmed });
+                },
+            },
+        });
+    });

@@ -1,5 +1,6 @@
 import { BrowserRouter }  from 'react-router-dom';
 import AppContent from './components/appContent';
+import Notificaciones from './components/ui/Notificaciones';
 
 import { AuthProvider } from './context/AuthProvider';
 import { ThemeProvider } from './context/themeProvider';
@@ -13,6 +14,7 @@ function App() {
             <UrlProvider>
               <ThemeProvider >
                 <AppContent />
+                <Notificaciones />
               </ThemeProvider >
             </UrlProvider>
           </AuthProvider>   
