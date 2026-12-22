@@ -78,21 +78,24 @@ const Dashboard = ()=>{
         setMostrarForm(true);
     };
 
-    const cerrarForm = useCallback(()=> setMostrarForm(false), []);
-
-    // La barra lateral abre el formulario con /dashboard?nuevo=1
+    // La barra lateral abre el formulario con /dashboard?nuevo=1: se deriva de la URL
     const [ params, setParams ] = useSearchParams();
-    useEffect(()=>{
-        if(params.get('nuevo') === '1'){
-            abrirCrear();
-            setParams({}, { replace: true });
-        }
-    },[params, setParams, abrirCrear]);
+    const nuevoPorUrl = params.get('nuevo') === '1';
+    const formAbierto = mostrarForm || nuevoPorUrl;
+
+    // Al cerrar se limpia todo, para que el siguiente "Nuevo enlace" empiece vacío
+    const cerrarForm = useCallback(()=>{
+        setMostrarForm(false);
+        setId(null);
+        setFormData(VACIO);
+        setAlerta({});
+        if(nuevoPorUrl) setParams({}, { replace: true });
+    },[nuevoPorUrl, setParams]);
 
     // Atajos: "/" busca y "N" crea un enlace (si no se está escribiendo)
     useEffect(()=>{
         const alPulsar = (e)=>{
-            if(mostrarForm || e.metaKey || e.ctrlKey || e.altKey) return;
+            if(formAbierto || e.metaKey || e.ctrlKey || e.altKey) return;
             const t = e.target;
             if(t.isContentEditable || ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
             if(e.key === '/'){
@@ -105,7 +108,7 @@ const Dashboard = ()=>{
         };
         document.addEventListener('keydown', alPulsar);
         return ()=> document.removeEventListener('keydown', alPulsar);
-    },[mostrarForm, abrirCrear]);
+    },[formAbierto, abrirCrear]);
 
     const handleEvent = (e)=>{
         const { name } = e.target;
@@ -139,9 +142,7 @@ const Dashboard = ()=>{
                 await guardarUrl(datos);
                 toast({ icon: 'success', title: 'Enlace creado' });
             }
-            setMostrarForm(false);
-            setFormData(VACIO);
-            setId(null);
+            cerrarForm();
         } catch (error) {
             // Se conserva el formulario para corregirlo (p. ej. alias en uso)
             setAlerta({
@@ -200,7 +201,7 @@ const Dashboard = ()=>{
 
             <Pagination />
 
-            { mostrarForm && (
+            { formAbierto && (
                 <LinkModal
                     editando={ Boolean(id) }
                     formData={ formData }

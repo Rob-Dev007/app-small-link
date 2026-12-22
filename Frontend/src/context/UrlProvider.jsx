@@ -29,38 +29,61 @@ export const UrlProvider = ({ children })=>{
         return ()=> clearTimeout(handler);
     },[search]);
 
+    // Pide la página actual al backend (sin tocar el estado)
+    const pedirUrls = useCallback(async()=>{
+        const params = new URLSearchParams({ page, limit: LIMITE, search: debounceSearch });
+        const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
+        return data;
+    },[page, debounceSearch]);
+
+    const aplicar = useCallback((data)=>{
+        setUrlRecortada(data.urls);
+        setTotalPages(Math.max(1, data.totalPages));
+        setTotal(data.total);
+        setResumen(data.resumen ?? null);
+        // Si se borró el último enlace de la última página, el backend devuelve otra página
+        if(data.currentPage && data.currentPage !== page) setPage(data.currentPage);
+    },[page]);
+
+    // Recarga manual (tras crear o borrar, o al volver a la pestaña)
     const fetchUrls = useCallback(async()=>{
         if(!usuarioId || !localStorage.getItem('token')) return;
         try {
-            const params = new URLSearchParams({ page, limit: LIMITE, search: debounceSearch });
-            const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
-            setUrlRecortada(data.urls);
-            setTotalPages(Math.max(1, data.totalPages));
-            setTotal(data.total);
-            setResumen(data.resumen ?? null);
-            // Si se borró el último enlace de la última página, el backend devuelve otra página
-            if(data.currentPage && data.currentPage !== page) setPage(data.currentPage);
+            const data = await pedirUrls();
+            aplicar(data);
             return data;
         } catch (error) {
             console.error(error);
         } finally {
             setCargandoUrls(false);
         }
-    },[usuarioId, page, debounceSearch]);
+    },[usuarioId, pedirUrls, aplicar]);
 
-    // Al cambiar de usuario (o cerrar sesión) no se deben ver los enlaces del anterior
-    useEffect(()=>{
+    // Al cambiar de usuario (o cerrar sesión) no se deben ver los enlaces del anterior.
+    // Se ajusta durante el render (patrón recomendado por React) en lugar de en un efecto.
+    const [ usuarioPrevio, setUsuarioPrevio ] = useState(usuarioId);
+    if(usuarioPrevio !== usuarioId){
+        setUsuarioPrevio(usuarioId);
         setUrlRecortada([]);
         setTotal(0);
         setResumen(null);
         setPage(1);
         setSearch('');
+        setDebounceSearch('');
         setCargandoUrls(true);
-    },[usuarioId]);
+    }
 
+    // Carga al entrar y al cambiar de página o búsqueda. Si llega una respuesta
+    // de una consulta anterior (p. ej. al escribir rápido), se descarta.
     useEffect(()=>{
-        fetchUrls();
-    },[fetchUrls]);
+        if(!usuarioId || !localStorage.getItem('token')) return;
+        let vigente = true;
+        pedirUrls()
+            .then((data)=> vigente && aplicar(data))
+            .catch((error)=> console.error(error))
+            .finally(()=> vigente && setCargandoUrls(false));
+        return ()=> { vigente = false; };
+    },[usuarioId, pedirUrls, aplicar]);
 
     // Al volver a la pestaña se refrescan los clics
     useEffect(()=>{

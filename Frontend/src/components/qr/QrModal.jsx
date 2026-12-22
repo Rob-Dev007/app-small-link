@@ -2,24 +2,8 @@ import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiCheck, FiCopy, FiDownload, FiX } from "react-icons/fi";
 import CodigoQr from "./CodigoQr";
-import { descargar, nombreArchivo, pngQr, svgQr } from "../../helpers/qr";
+import { descargarQr, enlaceCortoDe } from "../../helpers/qr";
 import { toast } from "../../helpers/toast";
-
-export const enlaceCortoDe = (url)=> `${import.meta.env.VITE_BACKEND_URL}/${url.customUrl || url.shortUrlId}`;
-
-export const descargarQr = async (url, formato)=>{
-    const codigo = url.customUrl || url.shortUrlId;
-    const enlace = enlaceCortoDe(url);
-    try {
-        const blob = formato === 'svg'
-            ? new Blob([ svgQr(enlace) ], { type: 'image/svg+xml' })
-            : await pngQr(enlace);
-        descargar(blob, nombreArchivo(codigo, formato));
-        toast({ icon: 'success', title: `QR descargado en ${formato.toUpperCase()}` });
-    } catch {
-        toast({ icon: 'error', title: 'No se pudo descargar el QR' });
-    }
-};
 
 // Vista grande del QR de un enlace con descarga en PNG y SVG
 const QrModal = ({ url, onClose })=>{

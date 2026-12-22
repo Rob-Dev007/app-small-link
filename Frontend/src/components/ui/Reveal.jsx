@@ -4,12 +4,12 @@ import { useEffect, useRef, useState } from "react";
 // Con "reducir movimiento" activado en el sistema aparece sin animación (ver index.css).
 const Reveal = ({ as: Tag = "div", delay = 0, className = "", children, ...resto })=>{
     const ref = useRef(null);
-    const [ visible, setVisible ] = useState(false);
+    // Sin IntersectionObserver (navegadores muy antiguos) se muestra desde el principio
+    const [ visible, setVisible ] = useState(()=> !("IntersectionObserver" in window));
 
     useEffect(()=>{
         const el = ref.current;
-        if(!el) return;
-        if(!("IntersectionObserver" in window)){ setVisible(true); return; }
+        if(!el || visible) return;
         const io = new IntersectionObserver(([ entrada ])=>{
             if(entrada.isIntersecting){
                 setVisible(true);
@@ -18,7 +18,7 @@ const Reveal = ({ as: Tag = "div", delay = 0, className = "", children, ...resto
         }, { rootMargin: "0px 0px -8% 0px" });
         io.observe(el);
         return ()=> io.disconnect();
-    },[]);
+    },[visible]);
 
     return(
         <Tag

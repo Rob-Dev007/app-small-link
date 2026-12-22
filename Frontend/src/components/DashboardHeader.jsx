@@ -13,11 +13,12 @@ const fondoBarra = "bg-white/70 backdrop-blur-2xl dark:bg-zinc-950/70";
 const DashboardHeader = ()=>{
     const { auth, cerrarSesion } = UseAuth();
     const { resumen } = useUrl();
-    const [ abierto, setAbierto ] = useState(false);
-    const cerrar = useCallback(()=> setAbierto(false), []);
     const { pathname, search } = useLocation();
-
-    useEffect(()=> cerrar(), [pathname, search, cerrar]);
+    const ruta = pathname + search;
+    // El cajón recuerda en qué ruta se abrió: al navegar a otra queda cerrado
+    const [ abiertoEn, setAbiertoEn ] = useState(null);
+    const abierto = abiertoEn === ruta;
+    const cerrar = useCallback(()=> setAbiertoEn(null), []);
 
     useEffect(()=>{
         if(!abierto) return;
@@ -58,7 +59,7 @@ const DashboardHeader = ()=>{
                 <Logo to="/dashboard" />
                 <button
                     type="button"
-                    onClick={ ()=> setAbierto(true) }
+                    onClick={ ()=> setAbiertoEn(ruta) }
                     aria-expanded={ abierto }
                     aria-controls="cajon-panel"
                     aria-label="Abrir menú del panel"

@@ -9,24 +9,23 @@ const codigoDe = (url)=> url?.customUrl || url?.shortUrlId;
 const SelectorEnlace = ({ seleccionado, onElegir })=>{
     const [ abierto, setAbierto ] = useState(false);
     const [ busqueda, setBusqueda ] = useState('');
-    const [ resultados, setResultados ] = useState([]);
-    const [ cargando, setCargando ] = useState(false);
+    // Resultados junto con la búsqueda a la que responden: si no coincide, se está cargando
+    const [ respuesta, setRespuesta ] = useState({ busqueda: null, urls: [] });
+    const resultados = respuesta.urls;
+    const cargando = abierto && respuesta.busqueda !== busqueda;
     const contenedor = useRef(null);
     const entrada = useRef(null);
 
     useEffect(()=>{
         if(!abierto) return;
         let vigente = true;
-        setCargando(true);
         const t = setTimeout(async ()=>{
             try {
                 const params = new URLSearchParams({ limit: 20, search: busqueda });
                 const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
-                if(vigente) setResultados(data.urls);
+                if(vigente) setRespuesta({ busqueda, urls: data.urls });
             } catch {
-                if(vigente) setResultados([]);
-            } finally {
-                if(vigente) setCargando(false);
+                if(vigente) setRespuesta({ busqueda, urls: [] });
             }
         }, 250);
         return ()=> { vigente = false; clearTimeout(t); };

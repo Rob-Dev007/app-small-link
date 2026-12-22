@@ -5,7 +5,8 @@ import { FiDownload, FiGrid, FiMaximize2, FiPlus, FiSearch } from 'react-icons/f
 import SearchBar from '../components/dashboard/SearchBar';
 import Pagination from '../components/pagination';
 import CodigoQr from '../components/qr/CodigoQr';
-import QrModal, { descargarQr, enlaceCortoDe } from '../components/qr/QrModal';
+import QrModal from '../components/qr/QrModal';
+import { descargarQr, enlaceCortoDe } from '../helpers/qr';
 import useUrl from '../hooks/useUrl';
 
 const botonDescarga = "btn h-9 min-w-0 flex-1 gap-1 rounded-xl px-2 border border-zinc-900/10 bg-white/80 text-xs text-zinc-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10";

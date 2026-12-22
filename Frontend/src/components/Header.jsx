@@ -15,14 +15,15 @@ const SECCIONES = [
 ];
 
 const Header = () => {
-  const [abierto, setAbierto] = useState(false);
   const { auth } = UseAuth();
   const conSesion = Boolean(auth?._id);
-  const cerrar = useCallback(() => setAbierto(false), []);
   const { pathname } = useLocation();
+  // El menú recuerda en qué página se abrió: al cambiar de página queda cerrado
+  const [abiertoEn, setAbiertoEn] = useState(null);
+  const abierto = abiertoEn === pathname;
+  const cerrar = useCallback(() => setAbiertoEn(null), []);
 
-  // Se cierra al cambiar de página o si la ventana pasa a tamaño escritorio
-  useEffect(() => cerrar(), [pathname, cerrar]);
+  // También se cierra si la ventana pasa a tamaño escritorio
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 768px)");
     const alCambiar = (e) => e.matches && cerrar();
@@ -78,7 +79,7 @@ const Header = () => {
         <button
           type="button"
           className="relative z-50 flex h-10 w-10 items-center justify-center rounded-full border border-zinc-900/10 bg-white/60 backdrop-blur transition hover:bg-white dark:border-white/10 dark:bg-white/5 dark:hover:bg-white/10 md:hidden"
-          onClick={() => setAbierto((v) => !v)}
+          onClick={() => setAbiertoEn(abierto ? null : pathname)}
           aria-expanded={abierto}
           aria-controls="menu-movil"
           aria-label={abierto ? "Cerrar menú" : "Abrir menú"}
