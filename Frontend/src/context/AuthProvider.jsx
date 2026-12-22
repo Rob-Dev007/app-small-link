@@ -26,7 +26,8 @@ export const AuthProvider = ({ children })=>{
 
             try{
                 const { data } = await clienteAxios('/user/perfil', config);
-                setAuth(data);
+                // El backend responde { user: {...} }; el resto de la app usa auth._id, auth.nombres…
+                setAuth(data.user ?? data);
             }catch(error){
                 // Token caducado o inválido: se descarta. Si es un fallo de red, se conserva.
                 if([401, 403].includes(error.response?.status)) localStorage.removeItem('token');
