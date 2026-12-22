@@ -15,13 +15,31 @@ const Seccion = ({ titulo, children })=>(
 
 const itemBase = "group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition";
 
-const Pronto = ({ Icono, texto })=>(
+const itemActivo = 'bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-900/10 dark:bg-white/10 dark:text-white dark:ring-white/10';
+const itemInactivo = 'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white';
+
+// Enlace del menú. activo: fuerza el estado (la demo de la home marca siempre "Enlaces")
+const ItemNav = ({ to, end, Icono, texto, extra, activo, onNavegar, tab })=>(
     <li>
-        <span className={`${itemBase} cursor-default text-zinc-400 dark:text-zinc-500`} aria-disabled="true">
-            <Icono className="h-[1.05rem] w-[1.05rem]" />
-            <span className="flex-1">{ texto }</span>
-            <span className="rounded-full border border-zinc-900/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider dark:border-white/10">Pronto</span>
-        </span>
+        <NavLink
+            to={ to }
+            end={ end }
+            onClick={ onNavegar }
+            tabIndex={ tab }
+            className={({ isActive })=> `${itemBase} ${(activo ?? isActive) ? itemActivo : itemInactivo}`}
+        >
+            {({ isActive: real })=> {
+                const isActive = activo ?? real;
+                return (
+                    <>
+                        { isActive && <span aria-hidden="true" className="absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-primary to-secondary" /> }
+                        <Icono className={`h-[1.05rem] w-[1.05rem] ${isActive ? 'text-primary dark:text-indigo-300' : ''}`} />
+                        <span className="flex-1">{ texto }</span>
+                        { extra }
+                    </>
+                );
+            }}
+        </NavLink>
     </li>
 );
 
@@ -52,53 +70,17 @@ const SidebarContent = ({ usuario, resumen, onCerrarSesion, onNavegar, demo = fa
 
             <nav aria-label="Panel" className="space-y-6">
                 <Seccion titulo="Menú">
-                    <li>
-                        <NavLink
-                            to="/dashboard"
-                            end
-                            onClick={ onNavegar }
-                            tabIndex={ tab }
-                            className={({ isActive })=> `${itemBase} ${isActive || demo
-                                ? 'bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-900/10 dark:bg-white/10 dark:text-white dark:ring-white/10'
-                                : 'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
-                        >
-                            {({ isActive: activo })=> {
-                                const isActive = activo || demo;
-                                return (
-                                <>
-                                    { isActive && <span aria-hidden="true" className="absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-primary to-secondary" /> }
-                                    <FiLink className={`h-[1.05rem] w-[1.05rem] ${isActive ? 'text-primary dark:text-indigo-300' : ''}`} />
-                                    <span className="flex-1">Enlaces</span>
-                                    { resumen && (
-                                        <span className="rounded-full bg-zinc-900/5 px-2 py-0.5 text-xs tabular-nums text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
-                                            { formato.format(resumen.enlaces) }
-                                        </span>
-                                    )}
-                                </>
-                            );}}
-                        </NavLink>
-                    </li>
-                    <li>
-                        <NavLink
-                            to="/dashboard/estadisticas"
-                            onClick={ onNavegar }
-                            tabIndex={ tab }
-                            className={({ isActive })=> `${itemBase} ${isActive && !demo
-                                ? 'bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-900/10 dark:bg-white/10 dark:text-white dark:ring-white/10'
-                                : 'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
-                        >
-                            {({ isActive: activo })=> {
-                                const isActive = activo && !demo;
-                                return (
-                                <>
-                                    { isActive && <span aria-hidden="true" className="absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-primary to-secondary" /> }
-                                    <FiBarChart2 className={`h-[1.05rem] w-[1.05rem] ${isActive ? 'text-primary dark:text-indigo-300' : ''}`} />
-                                    <span className="flex-1">Estadísticas</span>
-                                </>
-                            );}}
-                        </NavLink>
-                    </li>
-                    <Pronto Icono={ FiGrid } texto="Códigos QR" />
+                    <ItemNav
+                        to="/dashboard" end Icono={ FiLink } texto="Enlaces"
+                        activo={ demo ? true : undefined } onNavegar={ onNavegar } tab={ tab }
+                        extra={ resumen && (
+                            <span className="rounded-full bg-zinc-900/5 px-2 py-0.5 text-xs tabular-nums text-zinc-600 dark:bg-white/10 dark:text-zinc-300">
+                                { formato.format(resumen.enlaces) }
+                            </span>
+                        )}
+                    />
+                    <ItemNav to="/dashboard/estadisticas" Icono={ FiBarChart2 } texto="Estadísticas" activo={ demo ? false : undefined } onNavegar={ onNavegar } tab={ tab } />
+                    <ItemNav to="/dashboard/qr" Icono={ FiGrid } texto="Códigos QR" activo={ demo ? false : undefined } onNavegar={ onNavegar } tab={ tab } />
                 </Seccion>
 
                 <Seccion titulo="Recursos">
