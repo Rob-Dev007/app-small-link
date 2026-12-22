@@ -7,6 +7,7 @@ import ConfirmarCuenta from "../paginas/ConfirmarCuenta";
 import OlvidePassword from "../paginas/OlvidePassword";
 import NuevoPassword from "../paginas/NuevoPassword";
 import Dashboard from "../paginas/Dashboard";
+import Estadisticas from "../paginas/Estadisticas";
 import HeaderAndFooter from "../layout/HeaderAndFooter";
 import RutaProtegida from "../layout/RutasProtegidas";
 import AuthShell from "../layout/AuthShell";
@@ -28,6 +29,7 @@ const AppContent = ()=>(
        {/*Ruta privada*/}
       <Route path="/dashboard" element={ <RutaProtegida /> }>
           <Route index element={ <Dashboard /> } />
+          <Route path='estadisticas' element={ <Estadisticas /> } />
           <Route path='configuracion' element={ <Configuracion /> } />
       </Route>
     </Routes>

@@ -1,5 +1,6 @@
 import { useState } from 'react';
-import { FiCheck, FiCopy, FiEdit2, FiExternalLink, FiTrash2 } from 'react-icons/fi';
+import { Link } from 'react-router-dom';
+import { FiArrowRight, FiBarChart2, FiCheck, FiCopy, FiEdit2, FiExternalLink, FiTrash2 } from 'react-icons/fi';
 import useUrl from '../hooks/useUrl';
 import { confirmDelete, toast } from '../helpers/toast';
 
@@ -23,6 +24,7 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
         : null;
     const porcentaje = maxClics > 0 ? Math.max(4, Math.round((clicks / maxClics) * 100)) : 0;
     const tab = demo ? -1 : undefined;
+    const rutaEstadisticas = `/dashboard/estadisticas?enlace=${url._id}`;
 
     const handleCopy = async ()=>{
         if(demo) return;
@@ -78,14 +80,18 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                     { fecha && <p className="mt-2.5 text-xs text-zinc-400 dark:text-zinc-500">Creado el { fecha }</p> }
                 </div>
 
-                {/* Clics con barra relativa al más visitado */}
-                <div className="hidden w-32 shrink-0 text-right sm:block">
+                {/* Clics con barra relativa al más visitado; lleva a las estadísticas */}
+                <Link to={ demo ? '#' : rutaEstadisticas } tabIndex={ tab } title="Ver estadísticas" aria-label={ `Ver estadísticas de /${codigo}: ${clicks} ${clicks === 1 ? 'clic' : 'clics'}` }
+                    className="group/clics hidden w-32 shrink-0 rounded-xl text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:block">
                     <p className="text-2xl font-semibold tabular-nums tracking-tight text-zinc-950 dark:text-white">{ clicks }</p>
                     <p className="text-xs text-zinc-500 dark:text-zinc-400">{ clicks === 1 ? 'clic' : 'clics' }</p>
                     <div className="ml-auto mt-2 h-1 w-full overflow-hidden rounded-full bg-zinc-900/5 dark:bg-white/10">
                         <div className="ml-auto h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-[width] duration-700" style={{ width: `${porcentaje}%` }} />
                     </div>
-                </div>
+                    <p className="mt-1.5 flex items-center justify-end gap-1 text-[11px] font-medium text-primary opacity-0 transition group-hover/clics:opacity-100 group-focus-visible/clics:opacity-100 dark:text-indigo-300">
+                        Estadísticas <FiArrowRight className="h-3 w-3" />
+                    </p>
+                </Link>
 
                 <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-0.5 transition sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
                     <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab } className={ accion } aria-label="Abrir enlace" title="Abrir"><FiExternalLink className="h-4 w-4" /></a>
@@ -102,6 +108,7 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                     <div className="h-full rounded-full bg-gradient-to-r from-primary to-secondary" style={{ width: `${porcentaje}%` }} />
                 </div>
                 <div className="flex">
+                    <Link to={ demo ? '#' : rutaEstadisticas } tabIndex={ tab } className={ accion } aria-label="Ver estadísticas"><FiBarChart2 className="h-4 w-4" /></Link>
                     <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab } className={ accion } aria-label="Abrir enlace"><FiExternalLink className="h-4 w-4" /></a>
                     <button type="button" onClick={ ()=> !demo && onEditar(url) } tabIndex={ tab } className={ accion } aria-label="Editar enlace"><FiEdit2 className="h-4 w-4" /></button>
                     <button type="button" onClick={ ()=> !demo && handleDelete() } tabIndex={ tab } className={`${accion} hover:!text-red-600`} aria-label="Eliminar enlace"><FiTrash2 className="h-4 w-4" /></button>

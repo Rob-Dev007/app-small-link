@@ -1,8 +1,9 @@
-// Módulo analytics: guarda cada visita a un enlace para las estadísticas.
-// Por ahora solo escucha eventos; los endpoints de estadísticas llegarán después.
+// Módulo analytics: guarda cada visita a un enlace y sirve sus estadísticas.
 import { suscribir } from '../../shared/events/eventBus.js';
 import { EVENTOS } from '../../shared/events/eventos.js';
 import { registrarVisita } from './analytics.service.js';
+
+export { default as analyticsRouter } from './analytics.routes.js';
 
 let iniciado = false;
 

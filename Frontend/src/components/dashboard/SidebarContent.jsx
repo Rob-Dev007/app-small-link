@@ -78,7 +78,26 @@ const SidebarContent = ({ usuario, resumen, onCerrarSesion, onNavegar, demo = fa
                             );}}
                         </NavLink>
                     </li>
-                    <Pronto Icono={ FiBarChart2 } texto="Estadísticas" />
+                    <li>
+                        <NavLink
+                            to="/dashboard/estadisticas"
+                            onClick={ onNavegar }
+                            tabIndex={ tab }
+                            className={({ isActive })=> `${itemBase} ${isActive && !demo
+                                ? 'bg-white text-zinc-950 shadow-sm ring-1 ring-zinc-900/10 dark:bg-white/10 dark:text-white dark:ring-white/10'
+                                : 'text-zinc-600 hover:bg-zinc-900/5 hover:text-zinc-950 dark:text-zinc-400 dark:hover:bg-white/5 dark:hover:text-white'}`}
+                        >
+                            {({ isActive: activo })=> {
+                                const isActive = activo && !demo;
+                                return (
+                                <>
+                                    { isActive && <span aria-hidden="true" className="absolute -left-4 top-1/2 h-6 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-primary to-secondary" /> }
+                                    <FiBarChart2 className={`h-[1.05rem] w-[1.05rem] ${isActive ? 'text-primary dark:text-indigo-300' : ''}`} />
+                                    <span className="flex-1">Estadísticas</span>
+                                </>
+                            );}}
+                        </NavLink>
+                    </li>
                     <Pronto Icono={ FiGrid } texto="Códigos QR" />
                 </Seccion>
 
