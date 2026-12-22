@@ -131,19 +131,12 @@
   }
 }
 
-/* SweetAlert2: mismo aspecto que el resto de la app, también en modo oscuro */
-.swal2-popup {
-  border-radius: 1rem !important;
-  font-family: inherit !important;
+/* Notificaciones (components/ui/Notificaciones.jsx) */
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
 }
-.dark .swal2-popup {
-  background: #18181b !important;
-  color: #f4f4f5 !important;
-}
-.dark .swal2-title,
-.dark .swal2-html-container {
-  color: inherit !important;
-}
-.swal2-confirm.custom-confirm-button {
-  background-color: #4f46e5 !important;
+@keyframes progreso-inverso {
+  from { transform: scaleX(1); }
+  to { transform: scaleX(0); }
 }
