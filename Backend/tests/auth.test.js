@@ -63,6 +63,8 @@ describe('Confirmación y login', () => {
         const login = await api().post('/api/user/login').send({ correo: nuevo.correo, password: nuevo.password });
         expect(login.status).toBe(200);
         expect(login.body.token).toEqual(expect.any(String));
+        expect(login.body).toMatchObject({ nombres: nuevo.nombres, correo: nuevo.correo });
+        expect(login.body.password).toBeUndefined();
     });
 
     it('rechaza un token de confirmación inválido', async () => {
@@ -126,5 +128,64 @@ describe('Recuperar contraseña', () => {
     it('rechaza una contraseña nueva demasiado corta', async () => {
         const res = await api().post('/api/user/olvide-password/cualquiera').send({ password: '123' });
         expect(res.status).toBe(400);
+    });
+});
+
+describe('Configuración de la cuenta', () => {
+    it('actualiza nombre y apellidos', async () => {
+        const { auth } = await usuarioConToken();
+        const res = await api().put('/api/user/perfil').set(auth).send({ nombres: '  Ana ', apellidos: 'García' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.user).toMatchObject({ nombres: 'Ana', apellidos: 'García' });
+        expect(res.body.user.password).toBeUndefined();
+
+        const perfil = await api().get('/api/user/perfil').set(auth);
+        expect(perfil.body.user).toMatchObject({ nombres: 'Ana', apellidos: 'García' });
+    });
+
+    it('no permite cambiar el correo ni campos internos desde el perfil', async () => {
+        const { auth, correo } = await usuarioConToken();
+        await api().put('/api/user/perfil').set(auth)
+            .send({ nombres: 'Ana', apellidos: 'García', correo: 'otro@test.com', confirmado: false });
+
+        const user = await User.findOne({ correo });
+        expect(user).not.toBeNull();
+        expect(user.confirmado).toBe(true);
+    });
+
+    it('rechaza nombres vacíos o demasiado largos', async () => {
+        const { auth } = await usuarioConToken();
+        expect((await api().put('/api/user/perfil').set(auth).send({ nombres: ' ', apellidos: 'X' })).status).toBe(400);
+        expect((await api().put('/api/user/perfil').set(auth).send({ nombres: 'a'.repeat(51), apellidos: 'X' })).status).toBe(400);
+    });
+
+    it('exige iniciar sesión', async () => {
+        expect((await api().put('/api/user/perfil').send({ nombres: 'A', apellidos: 'B' })).status).toBe(400);
+        expect((await api().put('/api/user/password').send({ actual: 'x', nueva: 'nueva-clave-123' })).status).toBe(400);
+    });
+
+    it('cambia la contraseña si la actual es correcta', async () => {
+        const { auth, correo, password } = await usuarioConToken();
+        const res = await api().put('/api/user/password').set(auth).send({ actual: password, nueva: 'otra-clave-456' });
+
+        expect(res.status).toBe(200);
+        expect((await api().post('/api/user/login').send({ correo, password })).status).toBe(404);
+        expect((await api().post('/api/user/login').send({ correo, password: 'otra-clave-456' })).status).toBe(200);
+    });
+
+    it('rechaza una contraseña actual incorrecta, una nueva corta o igual a la actual', async () => {
+        const { auth, password } = await usuarioConToken();
+        const cambiar = (body) => api().put('/api/user/password').set(auth).send(body);
+
+        const mala = await cambiar({ actual: 'no-es-esta', nueva: 'otra-clave-456' });
+        expect(mala.status).toBe(400);
+        expect(mala.body.msg).toBe('La contraseña actual no es correcta');
+
+        expect((await cambiar({ actual: password, nueva: '123' })).status).toBe(400);
+
+        const igual = await cambiar({ actual: password, nueva: password });
+        expect(igual.status).toBe(400);
+        expect(igual.body.msg).toBe('La nueva contraseña debe ser distinta de la actual');
     });
 });
