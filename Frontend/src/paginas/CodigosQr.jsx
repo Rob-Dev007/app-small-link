@@ -23,7 +23,7 @@ const TarjetaQr = ({ url, onAmpliar })=>{
                 aria-label={ `Ampliar el código QR de /${codigo}` }
             >
                 <CodigoQr valor={ enlaceCortoDe(url) } titulo={ `Código QR de /${codigo}` } />
-                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 opacity-0 transition group-hover:bg-zinc-950/40 group-hover:opacity-100">
+                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 opacity-0 transition [@media(hover:hover)]:group-hover:bg-zinc-950/40 [@media(hover:hover)]:group-hover:opacity-100">
                     <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-lg">
                         <FiMaximize2 className="h-3.5 w-3.5" /> Ampliar
                     </span>

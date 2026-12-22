@@ -86,7 +86,8 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                     { fecha && <p className="mt-2.5 text-xs text-zinc-400 dark:text-zinc-500">Creado el { fecha }</p> }
                 </div>
 
-                {/* Clics con barra relativa al más visitado; lleva a las estadísticas */}
+                {/* Clics con barra relativa al más visitado; lleva a las estadísticas.
+                    En pantallas táctiles (sin hover) la pista "Estadísticas" se ve siempre. */}
                 <Link to={ demo ? '#' : rutaEstadisticas } tabIndex={ tab } title="Ver estadísticas" aria-label={ `Ver estadísticas de /${codigo}: ${clicks} ${clicks === 1 ? 'clic' : 'clics'}` }
                     className="group/clics hidden w-32 shrink-0 rounded-xl text-right focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 sm:block">
                     <p className="text-2xl font-semibold tabular-nums tracking-tight text-zinc-950 dark:text-white">{ clicks }</p>
@@ -94,12 +95,13 @@ const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
                     <div className="ml-auto mt-2 h-1 w-full overflow-hidden rounded-full bg-zinc-900/5 dark:bg-white/10">
                         <div className="ml-auto h-full rounded-full bg-gradient-to-r from-primary to-secondary transition-[width] duration-700" style={{ width: `${porcentaje}%` }} />
                     </div>
-                    <p className="mt-1.5 flex items-center justify-end gap-1 text-[11px] font-medium text-primary opacity-0 transition group-hover/clics:opacity-100 group-focus-visible/clics:opacity-100 dark:text-indigo-300">
+                    <p className="mt-1.5 flex items-center justify-end gap-1 text-[11px] font-medium text-primary opacity-0 transition group-hover/clics:opacity-100 group-focus-visible/clics:opacity-100 [@media(hover:none)]:opacity-100 dark:text-indigo-300">
                         Estadísticas <FiArrowRight className="h-3 w-3" />
                     </p>
                 </Link>
 
-                <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-0.5 transition sm:flex sm:opacity-0 sm:group-hover:opacity-100 sm:group-focus-within:opacity-100">
+                {/* Acciones: con ratón aparecen al pasar por encima; en tablets táctiles se ven siempre */}
+                <div className="absolute right-3 top-1/2 hidden -translate-y-1/2 flex-col gap-0.5 transition sm:flex [@media(hover:hover)]:sm:opacity-0 [@media(hover:hover)]:sm:group-hover:opacity-100 [@media(hover:hover)]:sm:group-focus-within:opacity-100">
                     <a href={ redirectUrl } target="_blank" rel="noopener noreferrer" tabIndex={ tab } className={ accion } aria-label="Abrir enlace" title="Abrir"><FiExternalLink className="h-4 w-4" /></a>
                     <button type="button" onClick={ ()=> !demo && onEditar(url) } tabIndex={ tab } className={ accion } aria-label="Editar enlace" title="Editar"><FiEdit2 className="h-4 w-4" /></button>
                     <button type="button" onClick={ ()=> !demo && handleDelete() } tabIndex={ tab } className={`${accion} hover:!bg-red-500/10 hover:!text-red-600 dark:hover:!text-red-400`} aria-label="Eliminar enlace" title="Eliminar"><FiTrash2 className="h-4 w-4" /></button>
