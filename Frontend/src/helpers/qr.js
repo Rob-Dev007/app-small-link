@@ -1,4 +1,5 @@
 import QRCode from 'qrcode';
+import { toast } from './toast';
 
 // Todo se genera en el navegador: el enlace nunca se envía a otro servicio.
 // Margen de 4 módulos: la "zona tranquila" que necesitan los lectores de QR.
@@ -69,3 +70,20 @@ export const descargar = (blob, nombre)=>{
 
 // Nombre de archivo seguro a partir del alias o código
 export const nombreArchivo = (codigo, ext)=> `qr-${String(codigo).replace(/[^A-Za-z0-9._-]/g, '') || 'enlace'}.${ext}`;
+
+export const enlaceCortoDe = (url)=> `${import.meta.env.VITE_BACKEND_URL}/${url.customUrl || url.shortUrlId}`;
+
+// Descarga el QR de un enlace en PNG o SVG y avisa del resultado
+export const descargarQr = async (url, formato)=>{
+    const codigo = url.customUrl || url.shortUrlId;
+    const enlace = enlaceCortoDe(url);
+    try {
+        const blob = formato === 'svg'
+            ? new Blob([ svgQr(enlace) ], { type: 'image/svg+xml' })
+            : await pngQr(enlace);
+        descargar(blob, nombreArchivo(codigo, formato));
+        toast({ icon: 'success', title: `QR descargado en ${formato.toUpperCase()}` });
+    } catch {
+        toast({ icon: 'error', title: 'No se pudo descargar el QR' });
+    }
+};

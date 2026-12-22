@@ -5,7 +5,8 @@ import { FiDownload, FiGrid, FiMaximize2, FiPlus, FiSearch } from 'react-icons/f
 import SearchBar from '../components/dashboard/SearchBar';
 import Pagination from '../components/pagination';
 import CodigoQr from '../components/qr/CodigoQr';
-import QrModal, { descargarQr, enlaceCortoDe } from '../components/qr/QrModal';
+import QrModal from '../components/qr/QrModal';
+import { descargarQr, enlaceCortoDe } from '../helpers/qr';
 import useUrl from '../hooks/useUrl';
 
 const botonDescarga = "btn h-9 min-w-0 flex-1 gap-1 rounded-xl px-2 border border-zinc-900/10 bg-white/80 text-xs text-zinc-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10";
@@ -22,7 +23,7 @@ const TarjetaQr = ({ url, onAmpliar })=>{
                 aria-label={ `Ampliar el código QR de /${codigo}` }
             >
                 <CodigoQr valor={ enlaceCortoDe(url) } titulo={ `Código QR de /${codigo}` } />
-                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 opacity-0 transition group-hover:bg-zinc-950/40 group-hover:opacity-100">
+                <span aria-hidden="true" className="absolute inset-0 flex items-center justify-center bg-zinc-950/0 opacity-0 transition [@media(hover:hover)]:group-hover:bg-zinc-950/40 [@media(hover:hover)]:group-hover:opacity-100">
                     <span className="flex items-center gap-1.5 rounded-full bg-white px-3 py-1.5 text-xs font-semibold text-zinc-950 shadow-lg">
                         <FiMaximize2 className="h-3.5 w-3.5" /> Ampliar
                     </span>

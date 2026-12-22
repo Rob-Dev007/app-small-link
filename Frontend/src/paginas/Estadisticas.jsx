@@ -66,8 +66,12 @@ const Estadisticas = ()=>{
 
     const [ enlace, setEnlace ] = useState(null);
     const [ sinEnlaces, setSinEnlaces ] = useState(false);
-    const [ datos, setDatos ] = useState(null);
-    const [ error, setError ] = useState('');
+    // Respuesta junto con la consulta a la que pertenece: si no coincide, se está cargando
+    const [ respuesta, setRespuesta ] = useState({ clave: null, datos: null, error: '' });
+    const [ errorEnlaces, setErrorEnlaces ] = useState('');
+    const clave = enlace ? `${enlace._id}|${dias}` : null;
+    const datos = respuesta.clave === clave ? respuesta.datos : null;
+    const error = errorEnlaces || (respuesta.clave === clave ? respuesta.error : '');
 
     const cambiar = (cambios)=>{
         const nuevos = new URLSearchParams(params);
@@ -94,7 +98,7 @@ const Estadisticas = ()=>{
                 setEnlace(data.urls[0]);
                 cambiar({ enlace: data.urls[0]._id });
             } catch {
-                if(vigente) setError('No se pudieron cargar tus enlaces. Inténtalo de nuevo.');
+                if(vigente) setErrorEnlaces('No se pudieron cargar tus enlaces. Inténtalo de nuevo.');
             }
         })();
         return ()=> { vigente = false; };
@@ -104,12 +108,11 @@ const Estadisticas = ()=>{
     useEffect(()=>{
         if(!enlace) return;
         let vigente = true;
-        setDatos(null);
-        setError('');
+        const consulta = `${enlace._id}|${dias}`;
         const query = new URLSearchParams({ dias, tz: zonaHoraria() });
         clienteAxios.get(`/estadisticas/enlaces/${enlace._id}?${query}`, authConfig())
-            .then(({ data })=> vigente && setDatos(data))
-            .catch(()=> vigente && setError('No se pudieron cargar las estadísticas. Inténtalo de nuevo.'));
+            .then(({ data })=> vigente && setRespuesta({ clave: consulta, datos: data, error: '' }))
+            .catch(()=> vigente && setRespuesta({ clave: consulta, datos: null, error: 'No se pudieron cargar las estadísticas. Inténtalo de nuevo.' }));
         return ()=> { vigente = false; };
     },[enlace, dias]);
 

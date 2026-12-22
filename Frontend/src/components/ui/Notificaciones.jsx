@@ -17,7 +17,7 @@ const Toast = ({ toast: { id, icon, title, text, duracion } })=>{
     const [ saliendo, setSaliendo ] = useState(false);
     const [ pausado, setPausado ] = useState(false);
     const restante = useRef(duracion);
-    const inicio = useRef(Date.now());
+    const inicio = useRef(0);
 
     const cerrar = ()=>{
         setSaliendo(true);

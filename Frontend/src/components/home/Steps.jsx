@@ -49,14 +49,18 @@ const VisualPersonaliza = ({ activo })=>(
 
 // Mini demo 3: enlace corto listo y clics que suben
 const VisualComparte = ({ activo })=>{
-    const [ clics, setClics ] = useState(120);
+    const [ contador, setClics ] = useState(120);
+    const sinAnimacion = reducirMovimiento();
+    const clics = !activo ? 120 : sinAnimacion ? 128 : contador;
 
     useEffect(()=>{
-        if(!activo){ setClics(120); return; }
-        if(reducirMovimiento()){ setClics(128); return; }
+        if(!activo || sinAnimacion) return;
         const id = setInterval(()=> setClics(c => (c < 128 ? c + 1 : c)), 260);
-        return ()=> clearInterval(id);
-    },[activo]);
+        return ()=>{
+            clearInterval(id);
+            setClics(120);
+        };
+    },[activo, sinAnimacion]);
 
     return(
         <div className="overflow-hidden rounded-2xl border border-white/10 bg-zinc-950/70 p-4">
