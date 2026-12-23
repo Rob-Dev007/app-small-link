@@ -6,13 +6,14 @@ import SearchBar from '../components/dashboard/SearchBar';
 import Pagination from '../components/pagination';
 import CodigoQr from '../components/qr/CodigoQr';
 import QrModal from '../components/qr/QrModal';
-import { descargarQr, enlaceCortoDe } from '../helpers/qr';
+import { descargarQr } from '../helpers/qr';
+import { codigoDe, enlaceCortoDe } from '../helpers/enlaceCorto';
 import useUrl from '../hooks/useUrl';
 
 const botonDescarga = "btn h-9 min-w-0 flex-1 gap-1 rounded-xl px-2 border border-zinc-900/10 bg-white/80 text-xs text-zinc-700 hover:bg-white dark:border-white/10 dark:bg-white/5 dark:text-zinc-200 dark:hover:bg-white/10";
 
 const TarjetaQr = ({ url, onAmpliar })=>{
-    const codigo = url.customUrl || url.shortUrlId;
+    const codigo = codigoDe(url);
 
     return(
         <article className="group flex min-w-0 flex-col rounded-3xl border border-zinc-900/10 bg-white/80 p-2.5 backdrop-blur-xl sm:p-4 transition duration-300 hover:-translate-y-0.5 hover:shadow-[0_16px_40px_-16px_rgba(24,24,27,0.2)] dark:border-white/10 dark:bg-zinc-900/60 dark:hover:shadow-[0_16px_40px_-16px_rgba(0,0,0,0.9)]">

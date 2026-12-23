@@ -3,6 +3,8 @@ import { FiArrowLeft, FiCheck } from "react-icons/fi";
 import Logo from "../components/ui/Logo";
 import ThemeToggle from "../components/ui/ThemeToggle";
 import LinkCard from "../components/LinkCard";
+import { Suspense } from "react";
+import Cargando from "../components/ui/Cargando";
 
 const VENTAJAS = [
     'Alias personalizados que se convierten solos',
@@ -85,7 +87,9 @@ const AuthShell = ()=>(
 
             <main className="flex flex-1 items-center justify-center py-12">
                 <div className="w-full max-w-[400px] animate-fade-up">
-                    <Outlet />
+                    <Suspense fallback={ <Cargando /> }>
+                        <Outlet />
+                    </Suspense>
                 </div>
             </main>
 

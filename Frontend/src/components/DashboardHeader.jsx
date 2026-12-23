@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "react-router-dom";
 import { FiX } from "react-icons/fi";
@@ -6,6 +6,7 @@ import Logo from "./ui/Logo";
 import SidebarContent from "./dashboard/SidebarContent";
 import UseAuth from "../hooks/UseAuth";
 import useUrl from "../hooks/useUrl";
+import useDialogo from "../hooks/useDialogo";
 
 const fondoBarra = "bg-white/70 backdrop-blur-2xl dark:bg-zinc-950/70";
 
@@ -20,20 +21,16 @@ const DashboardHeader = ()=>{
     const abierto = abiertoEn === ruta;
     const cerrar = useCallback(()=> setAbiertoEn(null), []);
 
+    const cajon = useRef(null);
+    useDialogo(cajon, { abierto, onClose: cerrar });
+
+    // Al pasar a escritorio el cajón sobra: la barra lateral ya está fija
     useEffect(()=>{
         if(!abierto) return;
-        const anterior = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        const alPulsar = (e)=> e.key === 'Escape' && cerrar();
-        document.addEventListener('keydown', alPulsar);
         const mq = window.matchMedia('(min-width: 1024px)');
         const alCambiar = (e)=> e.matches && cerrar();
         mq.addEventListener('change', alCambiar);
-        return ()=>{
-            document.body.style.overflow = anterior;
-            document.removeEventListener('keydown', alPulsar);
-            mq.removeEventListener('change', alCambiar);
-        };
+        return ()=> mq.removeEventListener('change', alCambiar);
     },[abierto, cerrar]);
 
     const contenido = (enCajon)=> (
@@ -75,6 +72,8 @@ const DashboardHeader = ()=>{
             {/* Cajón móvil con fundido */}
             { createPortal(
                 <div
+                    ref={ cajon }
+                    tabIndex={ -1 }
                     id="cajon-panel"
                     role="dialog"
                     aria-modal="true"

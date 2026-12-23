@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest';
 import { normalizarAlias, aliasFinal } from './aliasUrl';
 import checkUrl from './checkUrl';
 import { fechaLocal, formatoDia } from './fechas';
-import { nombreArchivo, enlaceCortoDe, geometriaQr, svgQr } from './qr';
+import { nombreArchivo, geometriaQr, svgQr } from './qr';
+import { codigoDe, enlaceCortoDe } from './enlaceCorto';
 
 describe('alias', ()=>{
     it('convierte espacios, símbolos y tildes en un alias válido', ()=>{
@@ -56,6 +57,10 @@ describe('qr', ()=>{
     it('usa el alias si existe y si no el código corto', ()=>{
         expect(enlaceCortoDe({ customUrl: 'promo', shortUrlId: 'abc123' })).toBe('https://api.test/promo');
         expect(enlaceCortoDe({ shortUrlId: 'abc123' })).toBe('https://api.test/abc123');
+        // También acepta el código directamente (el acortador de la home solo tiene el código)
+        expect(enlaceCortoDe('xyz')).toBe('https://api.test/xyz');
+        expect(enlaceCortoDe(null)).toBe('');
+        expect(codigoDe({ customUrl: '', shortUrlId: 'abc123' })).toBe('abc123');
     });
 
     it('incluye el margen de 4 módulos alrededor del código', ()=>{

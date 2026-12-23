@@ -1,7 +1,6 @@
 import { createContext, useState, useEffect, useCallback } from "react";
 import clienteAxios from "../config/axios";
 import UseAuth from "../hooks/UseAuth";
-import authConfig from "../config/authConfig";
 
 const UrlContext = createContext();
 
@@ -32,7 +31,7 @@ export const UrlProvider = ({ children })=>{
     // Pide la página actual al backend (sin tocar el estado)
     const pedirUrls = useCallback(async()=>{
         const params = new URLSearchParams({ page, limit: LIMITE, search: debounceSearch });
-        const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
+        const { data } = await clienteAxios.get(`/urls?${params}`);
         return data;
     },[page, debounceSearch]);
 
@@ -94,13 +93,13 @@ export const UrlProvider = ({ children })=>{
     // Estas tres funciones no capturan errores: los propagan para que la pantalla
     // muestre el mensaje del backend (p. ej. "Alias en uso").
     const guardarUrl = async(url)=>{
-        await clienteAxios.post('/urls', url, authConfig());
+        await clienteAxios.post('/urls', url);
         // Se recarga la página para que el total y la paginación queden exactos
         if(page !== 1) setPage(1); else await fetchUrls();
     };
 
     const editarUrl = async(id, urlActualizada)=>{
-        const { data } = await clienteAxios.put(`/urls/${id}`, urlActualizada, authConfig());
+        const { data } = await clienteAxios.put(`/urls/${id}`, urlActualizada);
         setUrlRecortada((prevUrls) =>
             // Se reemplaza entero: si se borró el alias, la respuesta ya no lo trae y un spread lo conservaría
             prevUrls.map((url) => (url._id === id ? data : url))
@@ -108,7 +107,7 @@ export const UrlProvider = ({ children })=>{
     }
 
     const eliminarUrl = async(id)=>{
-        await clienteAxios.delete(`/urls/${id}`, authConfig());
+        await clienteAxios.delete(`/urls/${id}`);
         setUrlRecortada((prevUrls) => prevUrls.filter((url) => url._id !== id));
         await fetchUrls();
     }

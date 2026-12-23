@@ -3,6 +3,8 @@ import UseAuth from "../hooks/UseAuth";
 import DashboardHeader from "../components/DashboardHeader";
 import FondoPanel from "../components/dashboard/FondoPanel";
 import Spinner from "../components/ui/Spinner";
+import { Suspense } from "react";
+import Cargando from "../components/ui/Cargando";
 
 const RutaProtegida = ()=>{
     const { auth, cargando } = UseAuth();
@@ -23,7 +25,9 @@ const RutaProtegida = ()=>{
             <FondoPanel />
             <DashboardHeader />
             <main className="mx-auto w-full max-w-5xl flex-1 px-4 pb-20 pt-8 sm:px-6 sm:pt-12 lg:px-10">
-                <Outlet />
+                <Suspense fallback={ <Cargando /> }>
+                    <Outlet />
+                </Suspense>
             </main>
         </div>
     );

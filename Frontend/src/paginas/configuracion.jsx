@@ -2,7 +2,6 @@ import { useState } from "react";
 import { FiCheck, FiLock, FiLogOut, FiMail, FiShield, FiUser } from "react-icons/fi";
 
 import clienteAxios from "../config/axios";
-import authConfig from "../config/authConfig";
 import Input from "../utils/input";
 import Alerta from "../helpers/Alerta";
 import Spinner from "../components/ui/Spinner";
@@ -52,7 +51,7 @@ const DatosPersonales = ()=>{
 
         setGuardando(true);
         try {
-            const { data } = await clienteAxios.put('/user/perfil', { nombres, apellidos }, authConfig());
+            const { data } = await clienteAxios.put('/user/perfil', { nombres, apellidos });
             setAuth(prev => ({ ...prev, ...data.user }));
             setDatos({ nombres: data.user.nombres, apellidos: data.user.apellidos });
             toast({ icon: 'success', title: 'Datos actualizados' });
@@ -137,7 +136,7 @@ const CambiarPassword = ()=>{
 
         setGuardando(true);
         try {
-            const { data } = await clienteAxios.put('/user/password', { actual, nueva }, authConfig());
+            const { data } = await clienteAxios.put('/user/password', { actual, nueva });
             // El backend cierra las demás sesiones y devuelve un token nuevo para esta
             if(data.token) localStorage.setItem('token', data.token);
             setDatos(VACIO);

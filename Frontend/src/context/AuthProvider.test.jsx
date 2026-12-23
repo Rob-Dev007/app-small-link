@@ -1,10 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen } from '@testing-library/react';
+import { render, screen, act } from '@testing-library/react';
 import clienteAxios from '../config/axios';
 import { AuthProvider } from './AuthProvider';
 import UseAuth from '../hooks/UseAuth';
 
-vi.mock('../config/axios', ()=> ({ default: vi.fn() }));
+vi.mock('../config/axios', ()=> ({ default: vi.fn(), SESION_CADUCADA: 'sesion-caducada' }));
 
 const Sonda = ()=>{
     const { auth, cargando } = UseAuth();
@@ -30,9 +30,8 @@ describe('<AuthProvider />', ()=>{
         montar();
 
         expect(await screen.findByText('sesión de Ana')).toBeInTheDocument();
-        expect(clienteAxios).toHaveBeenCalledWith('/user/perfil', expect.objectContaining({
-            headers: expect.objectContaining({ Authorization: 'Bearer jwt-123' }),
-        }));
+        // El token lo añade el interceptor de clienteAxios
+        expect(clienteAxios).toHaveBeenCalledWith('/user/perfil');
     });
 
     it('un token caducado (401) se descarta', async ()=>{
@@ -51,5 +50,16 @@ describe('<AuthProvider />', ()=>{
 
         expect(await screen.findByText('sin sesión')).toBeInTheDocument();
         expect(localStorage.getItem('token')).toBe('jwt-123');
+    });
+
+    it('cierra la sesión cuando una petición avisa de que caducó', async ()=>{
+        localStorage.setItem('token', 'jwt-123');
+        clienteAxios.mockResolvedValue({ data: { user: { _id: 'u1', nombres: 'Ana' } } });
+        montar();
+        expect(await screen.findByText('sesión de Ana')).toBeInTheDocument();
+
+        act(()=>{ window.dispatchEvent(new Event('sesion-caducada')); });
+
+        expect(screen.getByText('sin sesión')).toBeInTheDocument();
     });
 });
