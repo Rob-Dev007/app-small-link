@@ -102,7 +102,8 @@ export const UrlProvider = ({ children })=>{
     const editarUrl = async(id, urlActualizada)=>{
         const { data } = await clienteAxios.put(`/urls/${id}`, urlActualizada, authConfig());
         setUrlRecortada((prevUrls) =>
-            prevUrls.map((url) => (url._id === id ? { ...url, ...data } : url))
+            // Se reemplaza entero: si se borró el alias, la respuesta ya no lo trae y un spread lo conservaría
+            prevUrls.map((url) => (url._id === id ? data : url))
         );
     }
 

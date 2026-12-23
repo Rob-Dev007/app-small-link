@@ -3,6 +3,8 @@ import mongoose from 'mongoose';
 import Visita from '../src/modules/analytics/visita.model.js';
 import { esperarPendientes } from '../src/shared/events/eventBus.js';
 import { api, usuarioConToken } from './helpers.js';
+import { estadisticasDeEnlace } from '../src/modules/analytics/analytics.service.js';
+import { RETENCION_DIAS } from '../src/modules/analytics/visita.model.js';
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -101,5 +103,47 @@ describe('Estadísticas de un enlace', () => {
         const res = await estadisticas(auth, enlace._id);
         expect(res.body.total).toBe(1);
         expect(res.body.sitios).toEqual([{ sitio: 'www.linkedin.com', clics: 1 }]);
+    });
+
+    it('al borrar un enlace se borran sus visitas', async () => {
+        const yo = await usuarioConToken();
+        const borrado = await crearEnlace(yo.auth);
+        const otro = await crearEnlace(yo.auth, { urlDestino: 'https://otro.com' });
+        await visitas(borrado._id, yo.user._id, [{}, {}]);
+        await visitas(otro._id, yo.user._id, [{}]);
+
+        await api().delete(`/api/urls/${borrado._id}`).set(yo.auth);
+        await esperarPendientes();
+
+        expect(await Visita.countDocuments({ linkId: borrado._id })).toBe(0);
+        expect(await Visita.countDocuments({ linkId: otro._id })).toBe(1);
+    });
+
+    it('las visitas caducan solas al año (índice TTL)', async () => {
+        const indices = await Visita.collection.indexes();
+        const ttl = indices.find((i) => i.key.fecha === 1 && Object.keys(i.key).length === 1);
+        expect(ttl?.expireAfterSeconds).toBe(RETENCION_DIAS * 24 * 60 * 60);
+    });
+
+    it.each([
+        // Madrid adelanta la hora el 29 de marzo de 2026 (ese día dura 23 h)
+        ['Europe/Madrid', '2026-03-30T00:30:00+02:00', '2026-03-30'],
+        // Nueva York la atrasa el 1 de noviembre de 2026 (ese día dura 25 h)
+        ['America/New_York', '2026-11-02T23:30:00-05:00', '2026-11-02'],
+        ['America/New_York', '2026-03-09T00:30:00-04:00', '2026-03-09'],
+    ])('con cambio de horario (%s) no salta ni repite días', async (zonaHoraria, instante, hoy) => {
+        const { user } = await usuarioConToken();
+        const { dias } = await estadisticasDeEnlace({
+            linkId: new mongoose.Types.ObjectId(), ownerId: user._id, dias: 7, zonaHoraria, ahora: new Date(instante),
+        });
+        const fechas = dias.map((d) => d.fecha);
+
+        expect(fechas).toHaveLength(7);
+        expect(new Set(fechas).size).toBe(7);
+        expect(fechas.at(-1)).toBe(hoy);
+        // Días consecutivos
+        fechas.slice(1).forEach((f, i) => {
+            expect(Date.parse(f) - Date.parse(fechas[i])).toBe(UN_DIA_MS);
+        });
     });
 });

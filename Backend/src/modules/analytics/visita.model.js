@@ -13,6 +13,11 @@ const VisitaSchema = new mongoose.Schema({
 VisitaSchema.index({ linkId: 1, fecha: -1 });
 VisitaSchema.index({ ownerId: 1, fecha: -1 });
 
+// Retención: MongoDB borra solo las visitas de más de un año.
+// Las estadísticas muestran como mucho 90 días; guardar más es acumular datos sin uso.
+export const RETENCION_DIAS = 365;
+VisitaSchema.index({ fecha: 1 }, { expireAfterSeconds: RETENCION_DIAS * 24 * 60 * 60 });
+
 const Visita = mongoose.model('Visita', VisitaSchema);
 
 export default Visita;
