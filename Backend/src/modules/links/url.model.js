@@ -45,7 +45,11 @@ const UrlSchema = mongoose.Schema({
 UrlSchema.index(
     { expiresAt: 1 },
     { expireAfterSeconds: 0 }
-)
+);
+
+// El dashboard lista los enlaces de un usuario del más nuevo al más antiguo:
+// sin este índice MongoDB recorre y ordena toda la colección en cada carga
+UrlSchema.index({ userId: 1, createdAt: -1 });
 
 const Url = mongoose.model('Url', UrlSchema);
 

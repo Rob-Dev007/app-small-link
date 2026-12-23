@@ -176,9 +176,120 @@ describe('Ver, editar y borrar URLs', () => {
         expect((await api().delete(`/api/urls/${publica._id}`).set(auth)).status).toBe(403);
     });
 
+    it('al editar con campos vacíos se borran el alias y la descripción', async () => {
+        const { dueño } = await preparar();
+        const { body: url } = await crear(dueño.auth, { urlDestino: 'https://b.com', customUrl: 'para-borrar', descripcion: 'algo' });
+
+        const res = await api().put(`/api/urls/${url._id}`).set(dueño.auth)
+            .send({ urlDestino: 'https://b.com', customUrl: '', descripcion: '' });
+
+        expect(res.status).toBe(200);
+        expect(res.body.customUrl).toBeUndefined();
+        expect(res.body.descripcion).toBe('');
+        // Sin alias ya no redirige por él, y el alias queda libre para otro enlace
+        expect((await api().get('/para-borrar')).status).toBe(404);
+        expect((await crear(dueño.auth, { urlDestino: 'https://c.com', customUrl: 'para-borrar' })).status).toBe(200);
+    });
+
+    it('varios enlaces pueden quedarse sin alias (índice único sparse)', async () => {
+        const { dueño } = await preparar();
+        const { body: a } = await crear(dueño.auth, { urlDestino: 'https://b.com', customUrl: 'alias-a' });
+        const { body: b } = await crear(dueño.auth, { urlDestino: 'https://c.com', customUrl: 'alias-b' });
+
+        expect((await api().put(`/api/urls/${a._id}`).set(dueño.auth).send({ customUrl: '' })).status).toBe(200);
+        expect((await api().put(`/api/urls/${b._id}`).set(dueño.auth).send({ customUrl: '' })).status).toBe(200);
+    });
+
+    it('los campos que no llegan no cambian', async () => {
+        const { dueño, url } = await preparar();
+        const res = await api().put(`/api/urls/${url._id}`).set(dueño.auth).send({ urlDestino: 'https://nuevo.com' });
+
+        expect(res.body).toMatchObject({ urlDestino: 'https://nuevo.com', descripcion: 'original' });
+    });
+
     it('responde 400 con un id inválido y 404 si no existe', async () => {
         const { dueño } = await preparar();
         expect((await api().get('/api/urls/no-es-id').set(dueño.auth)).status).toBe(400);
         expect((await api().get('/api/urls/507f1f77bcf86cd799439011').set(dueño.auth)).status).toBe(404);
+    });
+});
+
+describe('Destinos no permitidos', () => {
+    it.each([
+        'http://localhost:3000/admin',
+        'http://app.localhost',
+        'http://127.0.0.1',
+        'http://2130706433', // 127.0.0.1 escrito como número
+        'http://10.0.0.5',
+        'http://172.16.4.1',
+        'http://192.168.1.1/config',
+        'http://169.254.169.254/latest/meta-data',
+        'http://[::1]:8080',
+        'http://[::ffff:127.0.0.1]',
+        'http://[fd00::1]',
+    ])('rechaza %s', async (urlDestino) => {
+        const { auth } = await usuarioConToken();
+        const res = await crear(auth, { urlDestino });
+
+        expect(res.status).toBe(400);
+        expect(res.body.msg).toMatch(/red interna/);
+    });
+
+    it.each(['https://example.com', 'http://8.8.8.8', 'http://172.32.0.1', 'https://localhost.example.com'])(
+        'acepta %s', async (urlDestino) => {
+            const { auth } = await usuarioConToken();
+            expect((await crear(auth, { urlDestino })).status).toBe(200);
+        },
+    );
+
+    it('no permite apuntar a un enlace corto del propio dominio (bucles de redirección)', async () => {
+        const { auth } = await usuarioConToken();
+        const res = await api().post('/api/urls').set(auth).set('Host', 'sl.example')
+            .send({ urlDestino: 'https://sl.example/abc' });
+
+        expect(res.status).toBe(400);
+        expect(res.body.msg).toBe('El enlace no puede apuntar a otro enlace corto');
+    });
+
+    it.each(['https://sl.example./abc', 'https://SL.EXAMPLE:443/abc', 'https://sl.example../abc'])(
+        'normaliza el dominio antes de compararlo: %s', async (urlDestino) => {
+            const { auth } = await usuarioConToken();
+            const res = await api().post('/api/urls').set(auth).set('Host', 'sl.example').send({ urlDestino });
+            expect(res.status).toBe(400);
+        },
+    );
+
+    it('tampoco al editar ni en el acortador público', async () => {
+        const { auth } = await usuarioConToken();
+        const { body: url } = await crear(auth, { urlDestino: 'https://example.com' });
+
+        const editar = await api().put(`/api/urls/${url._id}`).set(auth).set('Host', 'sl.example')
+            .send({ urlDestino: 'https://SL.example/x' });
+        const publica = await api().post('/api/public/shorten').set('Host', 'sl.example')
+            .send({ urlDestino: 'https://sl.example/x' });
+
+        expect(editar.status).toBe(400);
+        expect(publica.status).toBe(400);
+    });
+});
+
+describe('Concurrencia', () => {
+    it('dos peticiones simultáneas con el mismo alias: una lo consigue y la otra recibe el mensaje de alias ocupado', async () => {
+        const { auth } = await usuarioConToken();
+        const respuestas = await Promise.all([1, 2, 3].map((n) =>
+            crear(auth, { urlDestino: `https://sitio${n}.com`, customUrl: 'carrera' })));
+
+        const estados = respuestas.map((r) => r.status).sort();
+        expect(estados).toEqual([200, 409, 409]);
+        respuestas.filter((r) => r.status === 409)
+            .forEach((r) => expect(r.body.msg).toBe('Ese alias ya está en uso, prueba con otro'));
+        expect(await Url.countDocuments({ customUrl: 'carrera' })).toBe(1);
+    });
+});
+
+describe('Índices', () => {
+    it('lista los enlaces de un usuario con un índice (sin recorrer la colección)', async () => {
+        const indices = await Url.collection.indexes();
+        expect(indices.some((i) => i.key.userId === 1 && i.key.createdAt === -1)).toBe(true);
     });
 });

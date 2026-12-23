@@ -3,6 +3,8 @@ import Visita from './visita.model.js';
 
 export const registrar = (datos) => Visita.create(datos);
 
+export const eliminarDeEnlace = (linkId) => Visita.deleteMany({ linkId });
+
 // Clics por día (en la zona horaria del usuario) y sitios de origen de un enlace.
 // Filtra también por ownerId: un enlace ajeno devuelve vacío, sin revelar si existe.
 export const agregadoDeEnlace = async ({ linkId, ownerId, desde, zonaHoraria, maxSitios }) => {

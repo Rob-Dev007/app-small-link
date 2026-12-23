@@ -13,6 +13,10 @@ export const EVENTOS = Object.freeze({
     // identity -> { nombres, apellidos, correo, token }
     RECUPERACION_SOLICITADA: 'identity.recuperacion_solicitada',
 
+    // links -> { linkId, ownerId }
+    //   el enlace ya no existe: analytics borra sus visitas
+    LINK_ELIMINADO: 'links.link_eliminado',
+
     // redirect -> { linkId, ownerId, fecha, referer }
     //   ownerId es null en los enlaces públicos; referer es solo el dominio de origen o null
     LINK_VISITADO: 'redirect.link_visitado',
