@@ -1,0 +1,59 @@
+name: CI
+
+# Se ejecuta en cada PR y en cada push a main.
+# Los tests no usan servicios externos ni secretos: el backend levanta
+# MongoDB en memoria y el frontend usa jsdom con el backend simulado.
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+# Si llega un push nuevo al mismo PR, se cancela la ejecución anterior
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend · tests
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Backend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Backend/package-lock.json
+      # Binario de MongoDB que descarga mongodb-memory-server
+      - uses: actions/cache@v5
+        with:
+          path: ~/.cache/mongodb-binaries
+          key: mongodb-binaries-${{ runner.os }}-${{ hashFiles('Backend/package-lock.json') }}
+      - run: npm ci
+      - run: npm test
+
+  frontend:
+    name: Frontend · lint, tests y build
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: Frontend
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: Frontend/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm test
+      - run: npm run build
+        env:
+          VITE_BACKEND_URL: https://small-link-app-backend.onrender.com
