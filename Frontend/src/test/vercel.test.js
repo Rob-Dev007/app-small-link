@@ -1,12 +1,14 @@
 import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
-import { resolve } from 'node:path';
+import { resolve, dirname } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { origenesConnectSrc } from '../../build/comprobarCsp.js';
 
 // La CSP solo permite el script en línea de index.html (el que aplica el tema) por su hash.
 // Si alguien lo edita sin actualizar vercel.json, el navegador lo bloquearía en producción
 // y volvería el parpadeo claro/oscuro: este test lo detecta antes.
-const raiz = resolve(__dirname, '../..');
+const raiz = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
 const vercel = JSON.parse(readFileSync(resolve(raiz, 'vercel.json'), 'utf8'));
 const html = readFileSync(resolve(raiz, 'index.html'), 'utf8');
 
@@ -34,7 +36,18 @@ describe('vercel.json', () => {
         expect(cabecera('X-Content-Type-Options')).toBe('nosniff');
     });
 
-    it('mantiene la reescritura de la SPA (las rutas profundas no dan 404)', () => {
-        expect(vercel.rewrites).toEqual([{ source: '/(.*)', destination: '/index.html' }]);
+    it('reescribe las rutas de la SPA a index.html, pero no los archivos de /assets', () => {
+        const [{ source, destination }] = vercel.rewrites;
+        expect(destination).toBe('/index.html');
+        // Vercel usa la sintaxis de path-to-regexp; aquí basta con la parte de regex
+        const patron = new RegExp(`^${source.replace('/(', '/(?:').replace(/\)$/, ')')}$`);
+        expect(patron.test('/dashboard/estadisticas')).toBe(true);
+        expect(patron.test('/olvide-password/abc')).toBe(true);
+        // Un archivo de una versión anterior debe dar 404, no el HTML de la app con 200
+        expect(patron.test('/assets/Dashboard-viejo.js')).toBe(false);
+    });
+
+    it('connect-src permite el backend de producción (el build lo comprueba con VITE_BACKEND_URL)', () => {
+        expect(origenesConnectSrc(vercel)).toContain('https://small-link-app-backend.onrender.com');
     });
 });

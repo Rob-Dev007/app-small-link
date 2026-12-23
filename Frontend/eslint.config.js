@@ -24,7 +24,7 @@ export default defineConfig([
     },
     {
         // Archivos de configuración que se ejecutan en Node
-        files: ['*.config.js'],
+        files: ['*.config.js', 'build/**/*.js'],
         languageOptions: { globals: globals.node },
     },
 ]);

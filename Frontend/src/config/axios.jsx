@@ -8,17 +8,21 @@ import axios from 'axios';
 
 export const SESION_CADUCADA = 'sesion-caducada';
 
-// Render (plan gratuito) tarda en despertar: margen amplio antes de dar la petición por perdida
-export const TIMEOUT_MS = 30000;
+// Render (plan gratuito) duerme el backend tras 15 min sin uso y tarda hasta un minuto en
+// despertar: el timeout debe cubrir ese arranque o la primera visita del día fallaría.
+export const TIMEOUT_MS = 75000;
 
 const clienteAxios = axios.create({
     baseURL: `${import.meta.env.VITE_BACKEND_URL}/api`,
     timeout: TIMEOUT_MS,
 });
 
+// El token solo viaja a nuestra API: nunca a una URL absoluta de otro sitio
+const esNuestraApi = (url = '') => !/^[a-z][a-z0-9+.-]*:\/\//i.test(url) || url.startsWith(clienteAxios.defaults.baseURL);
+
 clienteAxios.interceptors.request.use((config) => {
     const token = localStorage.getItem('token');
-    if (token && !config.headers.Authorization) {
+    if (token && !config.headers.Authorization && esNuestraApi(config.url)) {
         config.headers.Authorization = `Bearer ${token}`;
     }
     return config;

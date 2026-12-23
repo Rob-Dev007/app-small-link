@@ -13,8 +13,9 @@ const responder = (status, data = {}) => vi.fn(async (config) => {
 afterEach(() => vi.restoreAllMocks());
 
 describe('clienteAxios', () => {
-    it('tiene timeout: una petición colgada no deja la pantalla esperando para siempre', () => {
+    it('tiene timeout, pero más largo que el arranque en frío de Render (hasta ~1 min)', () => {
         expect(clienteAxios.defaults.timeout).toBe(TIMEOUT_MS);
+        expect(TIMEOUT_MS).toBeGreaterThan(60000);
     });
 
     it('añade el token de sesión a cada petición', async () => {
@@ -22,6 +23,16 @@ describe('clienteAxios', () => {
         const adapter = responder(200);
         await clienteAxios.get('/urls', { adapter });
         expect(adapter.mock.calls[0][0].headers.Authorization).toBe('Bearer jwt-123');
+    });
+
+    it('nunca envía el token a una URL absoluta de otro sitio', async () => {
+        localStorage.setItem('token', 'jwt-123');
+        const adapter = responder(200);
+        await clienteAxios.get('https://otro-sitio.example/robar', { adapter });
+        await clienteAxios.get('https://api.test/api/urls', { adapter });
+
+        expect(adapter.mock.calls[0][0].headers.Authorization).toBeUndefined();
+        expect(adapter.mock.calls[1][0].headers.Authorization).toBe('Bearer jwt-123');
     });
 
     it('sin sesión no envía cabecera de autorización', async () => {

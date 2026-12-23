@@ -1,24 +1,25 @@
-import { lazy, Suspense } from "react";
+import { Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 import HeaderAndFooter from "../layout/HeaderAndFooter";
 import RutaProtegida from "../layout/RutasProtegidas";
 import AuthShell from "../layout/AuthShell";
 import Cargando from "./ui/Cargando";
 import Home from "../paginas/home";
+import lazyConRecarga from "../helpers/lazyConRecarga";
 
 // La home se carga con la app (es la primera página que ve casi todo el mundo).
 // El resto se descarga al visitarla: el panel, las estadísticas o el generador de QR
 // no pesan en la primera carga de quien solo quiere acortar un enlace.
-const Login = lazy(()=> import("../paginas/Login"));
-const Registrate = lazy(()=> import("../paginas/Registrate"));
-const ConfirmarCuenta = lazy(()=> import("../paginas/ConfirmarCuenta"));
-const OlvidePassword = lazy(()=> import("../paginas/OlvidePassword"));
-const NuevoPassword = lazy(()=> import("../paginas/NuevoPassword"));
-const Dashboard = lazy(()=> import("../paginas/Dashboard"));
-const Estadisticas = lazy(()=> import("../paginas/Estadisticas"));
-const CodigosQr = lazy(()=> import("../paginas/CodigosQr"));
-const Configuracion = lazy(()=> import("../paginas/configuracion"));
-const NoEncontrada = lazy(()=> import("../paginas/NoEncontrada"));
+const Login = lazyConRecarga(()=> import("../paginas/Login"));
+const Registrate = lazyConRecarga(()=> import("../paginas/Registrate"));
+const ConfirmarCuenta = lazyConRecarga(()=> import("../paginas/ConfirmarCuenta"));
+const OlvidePassword = lazyConRecarga(()=> import("../paginas/OlvidePassword"));
+const NuevoPassword = lazyConRecarga(()=> import("../paginas/NuevoPassword"));
+const Dashboard = lazyConRecarga(()=> import("../paginas/Dashboard"));
+const Estadisticas = lazyConRecarga(()=> import("../paginas/Estadisticas"));
+const CodigosQr = lazyConRecarga(()=> import("../paginas/CodigosQr"));
+const Configuracion = lazyConRecarga(()=> import("../paginas/configuracion"));
+const NoEncontrada = lazyConRecarga(()=> import("../paginas/NoEncontrada"));
 
 // Cada layout tiene su propio Suspense alrededor del <Outlet />: al cambiar de página
 // solo el contenido muestra el spinner, el menú y la barra lateral se quedan.
