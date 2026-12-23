@@ -3,6 +3,7 @@
 
 export const EVENTOS = Object.freeze({
     // identity -> { nombres, apellidos, correo, token }
+    //   token va en claro solo para el email; en la base de datos se guarda su hash
     USUARIO_REGISTRADO: 'identity.usuario_registrado',
 
     // identity -> { nombres, apellidos, correo, token }

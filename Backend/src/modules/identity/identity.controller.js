@@ -18,12 +18,13 @@ export const autenticar = async (req, res) => {
 
 export const olvidePassword = async (req, res) => {
     await identity.olvidePassword(req.body.correo);
-    res.json({ msg: 'Se ha enviado un correo con las instrucciones para recuperar tu cuenta' });
+    // Mismo mensaje exista o no la cuenta
+    res.json({ msg: 'Si el correo está registrado, te llegará un enlace para crear una contraseña nueva. Caduca en 1 hora.' });
 };
 
 export const comprobarToken = async (req, res) => {
     await identity.comprobarToken(req.params.token);
-    res.send('Token válido');
+    res.json({ msg: 'Token válido' });
 };
 
 export const nuevoPassword = async (req, res) => {
@@ -32,7 +33,7 @@ export const nuevoPassword = async (req, res) => {
 };
 
 export const obtenerPerfil = (req, res) => {
-    res.send({ user: req.user });
+    res.json({ user: req.user });
 };
 
 export const actualizarPerfil = async (req, res) => {
@@ -41,6 +42,7 @@ export const actualizarPerfil = async (req, res) => {
 };
 
 export const cambiarPassword = async (req, res) => {
-    await identity.cambiarPassword(req.user._id, req.body);
-    res.json({ msg: 'Contraseña actualizada' });
+    // Las demás sesiones se cierran; esta sigue con el token nuevo
+    const { token } = await identity.cambiarPassword(req.user._id, req.body);
+    res.json({ msg: 'Contraseña actualizada', token });
 };

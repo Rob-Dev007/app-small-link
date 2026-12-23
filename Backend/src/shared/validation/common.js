@@ -5,6 +5,7 @@ import checkUrl from './checkUrl.js';
 export const correo = z
     .string({ error: 'El correo es obligatorio' })
     .trim()
+    .toLowerCase() // Ana@Correo.com y ana@correo.com son la misma cuenta
     .pipe(z.email({ error: 'El correo no es válido' }).max(254));
 
 // bcrypt solo usa los primeros 72 bytes

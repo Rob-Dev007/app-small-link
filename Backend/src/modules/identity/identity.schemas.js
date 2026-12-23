@@ -7,7 +7,8 @@ const nombre = (campo) =>
         .min(1, { error: `${campo} es obligatorio` })
         .max(50, { error: `${campo} no puede superar 50 caracteres` });
 
-const token = z.string().trim().min(1).max(100);
+// Los tokens de los emails son 32 bytes en hexadecimal
+const token = z.string().regex(/^[a-f0-9]{64}$/, { error: 'El enlace no es válido' });
 
 export const registroSchema = {
     body: z.object({

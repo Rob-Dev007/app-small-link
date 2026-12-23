@@ -1,8 +1,19 @@
+import { nanoid } from 'nanoid';
 import AppError from '../../shared/errors/AppError.js';
 import escapeRegex from '../../shared/validation/escapeRegex.js';
 import * as urls from './url.repository.js';
 
 const UN_DIA_MS = 24 * 60 * 60 * 1000;
+const ALIAS_OCUPADO = 'Ese alias ya está en uso, prueba con otro';
+
+// Código corto que no coincida con ningún alias ni código existente
+const codigoLibre = async () => {
+    for (let intento = 0; intento < 5; intento++) {
+        const codigo = nanoid(8);
+        if (!(await urls.codigoEnUso(codigo))) return codigo;
+    }
+    throw new AppError(503, 'No se pudo generar el enlace, inténtalo de nuevo');
+};
 
 // Carga una URL y comprueba que pertenece al usuario
 const urlDelUsuario = async (id, userId) => {
@@ -18,15 +29,17 @@ const urlDelUsuario = async (id, userId) => {
 };
 
 export const crear = async (userId, { urlDestino, customUrl, descripcion }) => {
-    if (customUrl && await urls.buscarPorAlias(customUrl)) {
-        throw new AppError(400, 'Alias en uso, intente nuevamente');
+    // Comprueba también los códigos generados: si no, un alias igual al código
+    // de otro enlace secuestraría su redirección
+    if (customUrl && await urls.codigoEnUso(customUrl)) {
+        throw new AppError(409, ALIAS_OCUPADO);
     }
 
     if (await urls.buscarDuplicado({ urlDestino, customUrl, userId })) {
         throw new AppError(409, 'Url ya existe');
     }
 
-    const datos = { urlDestino, userId, isPublic: false, descripcion };
+    const datos = { urlDestino, userId, isPublic: false, descripcion, shortUrlId: await codigoLibre() };
     if (customUrl && customUrl.trim() !== '') {
         datos.customUrl = customUrl.trim();
     }
@@ -37,6 +50,10 @@ export const obtener = (id, userId) => urlDelUsuario(id, userId);
 
 export const actualizar = async (id, userId, cambios) => {
     const url = await urlDelUsuario(id, userId);
+
+    if (cambios.customUrl && cambios.customUrl !== url.customUrl && await urls.codigoEnUso(cambios.customUrl, url._id)) {
+        throw new AppError(409, ALIAS_OCUPADO);
+    }
 
     url.urlDestino = cambios.urlDestino || url.urlDestino;
     url.customUrl = cambios.customUrl || url.customUrl;
@@ -77,6 +94,7 @@ export const listar = async (userId, { search, page, limit }) => {
 export const crearPublica = async (urlDestino) => {
     const url = await urls.crear({
         urlDestino,
+        shortUrlId: await codigoLibre(),
         isPublic: true,
         userId: null,
         expiresAt: new Date(Date.now() + UN_DIA_MS),

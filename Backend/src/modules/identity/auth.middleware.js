@@ -1,16 +1,17 @@
 import AppError from '../../shared/errors/AppError.js';
 import { usuarioDesdeJWT } from './identity.service.js';
 
-// Exige un JWT válido y deja el usuario en req.user
+// Exige un JWT válido y deja el perfil del usuario en req.user.
+// 401 = no autenticado (sin token, token inválido o caducado).
 const requireAuth = async (req, res, next) => {
-    const header = req.headers.authorization;
+    const [, token] = /^Bearer (\S+)$/.exec(req.headers.authorization ?? '') ?? [];
 
-    if (!header || !header.startsWith('Bearer')) {
-        return next(new AppError(400, 'Token no válido o corrupto'));
+    if (!token) {
+        return next(new AppError(401, 'Inicia sesión para continuar'));
     }
 
     try {
-        req.user = await usuarioDesdeJWT(header.split(' ')[1]);
+        req.user = await usuarioDesdeJWT(token);
         next();
     } catch (error) {
         next(error);

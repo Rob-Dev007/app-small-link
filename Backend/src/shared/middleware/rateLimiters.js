@@ -7,7 +7,16 @@ const opcionesBase = {
     skip: () => process.env.NODE_ENV === 'test' && process.env.RATE_LIMIT !== 'on',
 };
 
-// Login y recuperación de contraseña: frena ataques de fuerza bruta
+// Login: solo cuentan los intentos fallidos, así un usuario que entra bien no se bloquea
+export const loginLimiter = rateLimit({
+    ...opcionesBase,
+    windowMs: 15 * 60 * 1000,
+    limit: 10,
+    skipSuccessfulRequests: true,
+    message: { msg: 'Demasiados intentos, inténtalo de nuevo en 15 minutos' },
+});
+
+// Recuperación y cambio de contraseña: frena la fuerza bruta y el envío masivo de emails
 export const authLimiter = rateLimit({
     ...opcionesBase,
     windowMs: 15 * 60 * 1000,
