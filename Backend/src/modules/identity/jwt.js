@@ -1,10 +1,10 @@
 import jwt from 'jsonwebtoken';
 
-export const generarJWT = (id)=>{
-    return jwt.sign({ id }, process.env.JWT_SECRET, {
-        expiresIn : '30d'
-    })
-};
+const ALGORITMO = 'HS256';
 
-// Lanza un error si el token es inválido o caducó
-export const verificarJWT = (token) => jwt.verify(token, process.env.JWT_SECRET);
+// v = tokenVersion del usuario: al cambiar la contraseña aumenta y los JWT anteriores dejan de valer
+export const generarJWT = ({ id, tokenVersion = 0 }) =>
+    jwt.sign({ id, v: tokenVersion }, process.env.JWT_SECRET, { algorithm: ALGORITMO, expiresIn: '30d' });
+
+// Lanza un error si el token es inválido, caducó o usa otro algoritmo
+export const verificarJWT = (token) => jwt.verify(token, process.env.JWT_SECRET, { algorithms: [ALGORITMO] });

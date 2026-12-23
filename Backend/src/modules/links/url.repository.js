@@ -2,7 +2,13 @@ import Url from './url.model.js';
 
 // Único archivo del módulo que habla con Mongoose.
 
-export const buscarPorAlias = (customUrl) => Url.findOne({ customUrl });
+// Alias y códigos generados comparten la misma URL pública (/codigo): un valor está
+// ocupado si ya es el alias o el código de cualquier enlace (opcionalmente, salvo uno).
+export const codigoEnUso = (codigo, excluirId = null) =>
+    Url.exists({
+        $or: [{ customUrl: codigo }, { shortUrlId: codigo }],
+        ...(excluirId && { _id: { $ne: excluirId } }),
+    });
 
 export const buscarDuplicado = ({ urlDestino, customUrl, userId }) =>
     Url.findOne({ urlDestino, customUrl, userId });

@@ -137,9 +137,11 @@ const CambiarPassword = ()=>{
 
         setGuardando(true);
         try {
-            await clienteAxios.put('/user/password', { actual, nueva }, authConfig());
+            const { data } = await clienteAxios.put('/user/password', { actual, nueva }, authConfig());
+            // El backend cierra las demás sesiones y devuelve un token nuevo para esta
+            if(data.token) localStorage.setItem('token', data.token);
             setDatos(VACIO);
-            setAlerta({ msg: 'Contraseña actualizada. Úsala la próxima vez que inicies sesión.' });
+            setAlerta({ msg: 'Contraseña actualizada. Se cerró la sesión en tus otros dispositivos.' });
             toast({ icon: 'success', title: 'Contraseña actualizada' });
         } catch (error) {
             setAlerta({ msg: mensajeError(error, 'No se pudo cambiar la contraseña'), error: true });

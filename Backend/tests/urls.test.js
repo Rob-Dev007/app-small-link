@@ -7,7 +7,7 @@ const crear = (auth, body) => api().post('/api/urls').set(auth).send(body);
 describe('Crear URLs', () => {
     it('requiere autenticación', async () => {
         const res = await api().post('/api/urls').send({ urlDestino: 'https://example.com' });
-        expect(res.status).toBe(400);
+        expect(res.status).toBe(401);
     });
 
     it('crea una URL con alias y descripción', async () => {
@@ -32,8 +32,32 @@ describe('Crear URLs', () => {
         await crear(auth, { urlDestino: 'https://a.com', customUrl: 'repetido' });
         const res = await crear(auth, { urlDestino: 'https://b.com', customUrl: 'repetido' });
 
-        expect(res.status).toBe(400);
-        expect(res.body.msg).toBe('Alias en uso, intente nuevamente');
+        expect(res.status).toBe(409);
+        expect(res.body.msg).toBe('Ese alias ya está en uso, prueba con otro');
+    });
+
+    // Regresión: un alias igual al código corto de otro enlace secuestraba su redirección
+    it('no permite un alias igual al código corto de otro enlace', async () => {
+        const victima = await usuarioConToken();
+        const atacante = await usuarioConToken();
+        const { body: suyo } = await crear(victima.auth, { urlDestino: 'https://banco.example' });
+
+        const res = await crear(atacante.auth, { urlDestino: 'https://phishing.example', customUrl: suyo.shortUrlId });
+        expect(res.status).toBe(409);
+
+        const { body: mio } = await crear(atacante.auth, { urlDestino: 'https://phishing.example' });
+        const editar = await api().put(`/api/urls/${mio._id}`).set(atacante.auth).send({ customUrl: suyo.shortUrlId });
+        expect(editar.status).toBe(409);
+
+        const visita = await api().get(`/${suyo.shortUrlId}`);
+        expect(visita.headers.location).toBe('https://banco.example');
+    });
+
+    it('al editar se puede conservar el propio alias', async () => {
+        const { auth } = await usuarioConToken();
+        const { body } = await crear(auth, { urlDestino: 'https://a.com', customUrl: 'mio' });
+        const res = await api().put(`/api/urls/${body._id}`).set(auth).send({ customUrl: 'mio', descripcion: 'nueva' });
+        expect(res.status).toBe(200);
     });
 
     it.each([

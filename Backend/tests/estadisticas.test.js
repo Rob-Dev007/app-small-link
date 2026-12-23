@@ -20,7 +20,7 @@ const estadisticas = (auth, id, query = {}) =>
 describe('Estadísticas de un enlace', () => {
     it('requiere autenticación', async () => {
         const res = await api().get(`/api/estadisticas/enlaces/${new mongoose.Types.ObjectId()}`);
-        expect(res.status).toBe(400);
+        expect(res.status).toBe(401);
     });
 
     it('rechaza un id inválido', async () => {

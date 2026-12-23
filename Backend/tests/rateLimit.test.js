@@ -8,8 +8,9 @@ describe('Límite de peticiones', () => {
 
     it('bloquea el intento 11 de login con 429', async () => {
         const body = { correo: 'nadie@test.com', password: 'x' };
+        // Solo cuentan los intentos fallidos
         for (let i = 0; i < 10; i++) {
-            expect((await api().post('/api/user/login').send(body)).status).toBe(400);
+            expect((await api().post('/api/user/login').send(body)).status).toBe(401);
         }
         const bloqueado = await api().post('/api/user/login').send(body);
         expect(bloqueado.status).toBe(429);
