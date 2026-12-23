@@ -21,7 +21,8 @@ export const publicar = (evento, datos) => {
     for (const handler of suscriptores.get(evento) ?? []) {
         const tarea = new Promise((resolve) => setImmediate(resolve))
             .then(() => handler(datos))
-            .catch((error) => console.error(`Error en un suscriptor de "${evento}":`, error.message))
+            // El error completo: con su traza y su causa (p. ej. el fallo real del proveedor de email)
+            .catch((error) => console.error(`Error en un suscriptor de "${evento}":`, error))
             .finally(() => pendientes.delete(tarea));
         pendientes.add(tarea);
     }

@@ -7,7 +7,14 @@ export const notFound = (req, res, next) => {
 // Manejador central: toda respuesta de error tiene la forma { msg }
 // eslint-disable-next-line no-unused-vars
 export const errorHandler = (err, req, res, next) => {
-    let status = err.statusCode || err.status || 500;
+    // Si la respuesta ya empezó a enviarse no se puede cambiar: Express cierra la conexión
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    const codigo = err.statusCode || err.status;
+    // Solo códigos de error HTTP válidos; cualquier otra cosa es un fallo interno
+    let status = Number.isInteger(codigo) && codigo >= 400 && codigo <= 599 ? codigo : 500;
     let msg = err.message;
 
     // JSON mal formado en el body
@@ -30,12 +37,14 @@ export const errorHandler = (err, req, res, next) => {
         status = 400;
         msg = 'Identificador no válido';
     }
+    // El mensaje de Mongoose nombra el modelo y los campos internos ("Url validation failed: ...")
     if (err.name === 'ValidationError') {
         status = 400;
+        msg = 'Los datos enviados no son válidos';
     }
 
     if (status >= 500) {
-        console.error(err);
+        console.error(`${req.method} ${req.originalUrl}`, err);
         msg = 'Error interno del servidor'; // no exponer detalles internos
     }
 
