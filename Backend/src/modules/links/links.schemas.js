@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { objectId, urlHttp } from '../../shared/validation/common.js';
 
 // Palabras que chocan con rutas del backend
-const ALIAS_RESERVADOS = ['api'];
+const ALIAS_RESERVADOS = ['api', 'health'];
 
 // Alias opcional: cadena vacía = sin alias (el formulario siempre lo envía)
 const customUrl = z

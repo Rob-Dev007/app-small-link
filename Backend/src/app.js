@@ -1,4 +1,5 @@
 import express from 'express';
+import mongoose from 'mongoose';
 import cors from 'cors';
 import helmet from 'helmet';
 import { identityRouter } from './modules/identity/index.js';
@@ -42,7 +43,15 @@ export const createApp = () => {
         allowedHeaders: ['Content-Type', 'Authorization']
     };
 
-    app.use(cors(corsOptions));
+    // Para que Render (o cualquier monitor) sepa si el servidor puede atender peticiones.
+    // Va antes de la redirección, que capturaría /health como si fuera un código corto.
+    app.get('/health', (req, res) => {
+        const baseDeDatos = mongoose.connection.readyState === 1;
+        res.status(baseDeDatos ? 200 : 503).json({ estado: baseDeDatos ? 'ok' : 'sin base de datos' });
+    });
+
+    // CORS solo en la API: la redirección la abre el navegador directamente, sin fetch
+    app.use('/api', cors(corsOptions));
     app.use('/api/user', identityRouter);
     app.use('/api/urls', linksRouter);
     app.use('/api/estadisticas', analyticsRouter);

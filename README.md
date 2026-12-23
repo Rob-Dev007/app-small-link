@@ -154,6 +154,23 @@ git clone https://github.com/Rob-Dev0695/AppWebUrlShortener.git
 
 -npm run start
 
+Variables de entorno del backend (en `Backend/.env` en local, o en el panel de Render). El servidor las comprueba al arrancar y no arranca si falta una obligatoria:
+
+| Variable | Obligatoria | Para qué |
+|---|---|---|
+| `MONGODB_URI` | Sí | Conexión a MongoDB (`mongodb://` o `mongodb+srv://`) |
+| `JWT_SECRET` | Sí | Firma de las sesiones. Mínimo recomendado: 32 caracteres aleatorios |
+| `URL_FRONTEND` | Sí | Origen permitido por CORS y enlaces de los emails |
+| `PORT` | No (4000) | Puerto del servidor |
+| `EMAIL_ENABLED` | No (`false`) | `true` para enviar emails |
+| `EMAIL_PROVIDER` | Con email | `mailtrap` |
+| `MAILTRAP_API_KEY` | Con email | Token de Mailtrap |
+| `EMAIL_FROM_ADDRESS` / `EMAIL_FROM_NAME` | Con email | Remitente |
+| `EMAIL_SANDBOX` | No (`true`) | `true`: los emails quedan en la bandeja de pruebas de Mailtrap. `false`: se envían de verdad (requiere un dominio verificado) |
+| `MAILTRAP_INBOX_ID` | Con sandbox | Bandeja de pruebas de Mailtrap |
+
+`GET /health` responde 200 si el servidor y la base de datos están disponibles (útil como *health check* en Render).
+
 3️⃣ Frontend
 
 -cd Frontend
