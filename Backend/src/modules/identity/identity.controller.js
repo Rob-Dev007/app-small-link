@@ -4,7 +4,8 @@ import * as identity from './identity.service.js';
 
 export const registrar = async (req, res) => {
     await identity.registrar(req.body);
-    res.status(201).json({ msg: 'Usuario registrado, revisa tu correo para confirmar la cuenta' });
+    // Mismo mensaje si el correo ya tenía cuenta: el email explica qué hacer en cada caso
+    res.status(201).json({ msg: 'Revisa tu correo para continuar: te hemos enviado un enlace' });
 };
 
 export const confirmar = async (req, res) => {

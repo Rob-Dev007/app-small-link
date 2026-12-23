@@ -2,6 +2,8 @@ import { describe, it, expect } from 'vitest';
 import User from '../src/modules/identity/user.model.js';
 import { api, crearUsuario, usuarioConToken, tokenDeRegistro, tokenDeRecuperacion } from './helpers.js';
 import { hashToken } from '../src/modules/identity/generarToken.js';
+import { suscribir } from '../src/shared/events/eventBus.js';
+import { EVENTOS } from '../src/shared/events/eventos.js';
 
 const nuevo = { nombres: 'Ana', apellidos: 'Pérez', correo: 'ana@test.com', password: 'password123' };
 
@@ -38,12 +40,44 @@ describe('Registro', () => {
         expect(a.tokenConfirmacion).not.toBe(b.tokenConfirmacion);
     });
 
-    it('rechaza un correo ya registrado, aunque cambien las mayúsculas', async () => {
-        await api().post('/api/user').send(nuevo);
-        const res = await api().post('/api/user').send({ ...nuevo, correo: 'ANA@Test.com' });
+    it('responde igual si el correo ya tiene cuenta (no revela qué correos existen)', async () => {
+        const primero = await api().post('/api/user').send(nuevo);
+        const repetido = await api().post('/api/user').send({ ...nuevo, correo: 'ANA@Test.com', password: 'otra-clave-123' });
 
-        expect(res.status).toBe(409);
-        expect(res.body.msg).toBe('Ya existe una cuenta con ese correo');
+        expect(repetido.status).toBe(primero.status);
+        expect(repetido.body).toEqual(primero.body);
+        expect(await User.countDocuments()).toBe(1);
+    });
+
+    it('a una cuenta sin confirmar le reenvía la confirmación sin cambiar su contraseña', async () => {
+        const primero = tokenDeRegistro();
+        await api().post('/api/user').send(nuevo);
+        const tokenViejo = await primero;
+
+        const segundo = tokenDeRegistro();
+        await api().post('/api/user').send({ ...nuevo, password: 'puesta-por-otro' });
+        const tokenNuevo = await segundo;
+
+        expect(tokenNuevo).not.toBe(tokenViejo);
+        expect((await api().get(`/api/user/confirmar/${tokenViejo}`)).status).toBe(400);
+        expect((await api().get(`/api/user/confirmar/${tokenNuevo}`)).status).toBe(200);
+
+        const login = await api().post('/api/user/login').send({ correo: nuevo.correo, password: nuevo.password });
+        expect(login.status).toBe(200);
+    });
+
+    it('a una cuenta confirmada le avisa por email y no toca su contraseña', async () => {
+        const { correo, password } = await crearUsuario();
+        const aviso = new Promise((resolve) => {
+            const baja = suscribir(EVENTOS.CUENTA_EXISTENTE, (datos) => { baja(); resolve(datos); });
+        });
+
+        const res = await api().post('/api/user').send({ ...nuevo, correo, password: 'puesta-por-otro' });
+
+        expect(res.status).toBe(201);
+        expect(await aviso).toMatchObject({ correo });
+        const login = await api().post('/api/user/login').send({ correo, password });
+        expect(login.status).toBe(200);
     });
 
     it('guarda el correo en minúsculas', async () => {
@@ -79,6 +113,15 @@ describe('Confirmación y login', () => {
 
         // El enlace es de un solo uso
         expect((await api().get(`/api/user/confirmar/${token}`)).status).toBe(400);
+    });
+
+    it('con dos peticiones simultáneas, el enlace de confirmación solo vale una vez', async () => {
+        const pendiente = tokenDeRegistro();
+        await api().post('/api/user').send(nuevo);
+        const token = await pendiente;
+
+        const respuestas = await Promise.all([1, 2, 3].map(() => api().get(`/api/user/confirmar/${token}`)));
+        expect(respuestas.map((r) => r.status).sort()).toEqual([200, 400, 400]);
     });
 
     it('rechaza un token de confirmación inválido', async () => {
@@ -200,6 +243,36 @@ describe('Recuperar contraseña', () => {
 
         expect((await User.findOne({ correo })).confirmado).toBe(true);
         expect((await api().get('/api/user/perfil').set(auth)).status).toBe(401);
+    });
+
+    it('con dos peticiones simultáneas, el enlace de recuperación solo vale una vez', async () => {
+        const { correo } = await crearUsuario();
+        const pendiente = tokenDeRecuperacion();
+        await api().post('/api/user/olvide-password').send({ correo });
+        const token = await pendiente;
+
+        const [a, b] = await Promise.all([
+            api().post(`/api/user/olvide-password/${token}`).send({ password: 'clave-de-a-123' }),
+            api().post(`/api/user/olvide-password/${token}`).send({ password: 'clave-de-b-123' }),
+        ]);
+        expect([a.status, b.status].sort()).toEqual([200, 400]);
+
+        // Solo la contraseña de la petición que ganó sirve para entrar
+        const ganadora = a.status === 200 ? 'clave-de-a-123' : 'clave-de-b-123';
+        const perdedora = a.status === 200 ? 'clave-de-b-123' : 'clave-de-a-123';
+        expect((await api().post('/api/user/login').send({ correo, password: ganadora })).status).toBe(200);
+        expect((await api().post('/api/user/login').send({ correo, password: perdedora })).status).toBe(401);
+    });
+
+    it('comprobar el enlace al abrir la página no lo gasta', async () => {
+        const { correo } = await crearUsuario();
+        const pendiente = tokenDeRecuperacion();
+        await api().post('/api/user/olvide-password').send({ correo });
+        const token = await pendiente;
+
+        expect((await api().get(`/api/user/olvide-password/${token}`)).status).toBe(200);
+        expect((await api().get(`/api/user/olvide-password/${token}`)).status).toBe(200);
+        expect((await api().post(`/api/user/olvide-password/${token}`).send({ password: 'nueva-clave-123' })).status).toBe(200);
     });
 
     it('rechaza una contraseña nueva demasiado corta', async () => {

@@ -1,8 +1,5 @@
 import mongoose from "mongoose";
-import bcrypt from "bcrypt";
-
-// En los tests se baja (BCRYPT_COST) para que la batería no tarde minutos
-const COSTE_BCRYPT = Number(process.env.BCRYPT_COST) || 12;
+import { hashear, comparar } from "./password.js";
 
 const userSchema = new mongoose.Schema({
     nombres:{
@@ -64,21 +61,12 @@ userSchema.pre('save', async function(){
         return;
     }
 
-    this.password = await bcrypt.hash(this.password, COSTE_BCRYPT);
+    this.password = await hashear(this.password);
 });
 
 userSchema.methods.comprobarPassword= async function (passwordForm){
-    return bcrypt.compare(passwordForm, this.password);
+    return comparar(passwordForm, this.password);
 }
-
-// Cuando el correo no existe se compara igualmente contra un hash ficticio:
-// así la respuesta tarda lo mismo y el tiempo no revela qué correos están registrados.
-let hashFicticio;
-export const simularComprobacion = async (password) => {
-    hashFicticio ??= await bcrypt.hash('cuenta-inexistente', COSTE_BCRYPT);
-    await bcrypt.compare(password, hashFicticio);
-    return false;
-};
 
 const User = mongoose.model('User', userSchema);
 export default User;

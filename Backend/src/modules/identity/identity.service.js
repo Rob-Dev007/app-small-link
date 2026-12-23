@@ -2,6 +2,7 @@ import AppError from '../../shared/errors/AppError.js';
 import * as usuarios from './user.repository.js';
 import { generarToken, hashToken } from './generarToken.js';
 import { generarJWT, verificarJWT } from './jwt.js';
+import { simularComprobacion } from './password.js';
 import { publicar } from '../../shared/events/eventBus.js';
 import { EVENTOS } from '../../shared/events/eventos.js';
 
@@ -16,34 +17,46 @@ const UNA_HORA_MS = 60 * 60 * 1000;
 const CREDENCIALES_INCORRECTAS = 'Correo o contraseña incorrectos';
 const SESION_NO_VALIDA = 'Tu sesión no es válida o ha caducado. Inicia sesión de nuevo.';
 
+// Responde igual exista o no la cuenta (el controlador da siempre el mismo mensaje):
+// si no, el registro revelaría qué correos están registrados.
+// Quien ya tiene cuenta recibe un email: el de confirmación otra vez si no la confirmó,
+// o un aviso con el enlace de recuperación si ya la usa. Nunca se cambia su contraseña.
 export const registrar = async ({ nombres, apellidos, correo, password }) => {
-    if (await usuarios.buscarPorCorreo(correo)) {
-        throw new AppError(409, 'Ya existe una cuenta con ese correo');
+    const existente = await usuarios.buscarPorCorreo(correo);
+    const token = generarToken();
+
+    if (!existente) {
+        await usuarios.crear({ nombres, apellidos, correo, password, tokenConfirmacion: hashToken(token) });
+        // El token en claro solo viaja en el email; en la base de datos queda su hash
+        publicar(EVENTOS.USUARIO_REGISTRADO, { nombres, apellidos, correo, token });
+        return;
     }
 
-    const token = generarToken();
-    await usuarios.crear({ nombres, apellidos, correo, password, tokenConfirmacion: hashToken(token) });
+    await simularComprobacion(password); // mismo tiempo que hashear la contraseña de una cuenta nueva
+    const datos = { nombres: existente.nombres, apellidos: existente.apellidos, correo: existente.correo };
 
-    // El token en claro solo viaja en el email; en la base de datos queda su hash
-    publicar(EVENTOS.USUARIO_REGISTRADO, { nombres, apellidos, correo, token });
+    if (existente.confirmado) {
+        publicar(EVENTOS.CUENTA_EXISTENTE, datos);
+        return;
+    }
+
+    existente.tokenConfirmacion = hashToken(token);
+    await usuarios.guardar(existente);
+    publicar(EVENTOS.USUARIO_REGISTRADO, { ...datos, token });
 };
 
 export const confirmar = async (token) => {
-    const user = await usuarios.buscarPorTokenConfirmacion(hashToken(token));
+    const user = await usuarios.consumirTokenConfirmacion(hashToken(token));
     if (!user) {
         throw new AppError(400, 'El enlace de confirmación no es válido o ya se usó');
     }
-
-    user.tokenConfirmacion = null;
-    user.confirmado = true;
-    await usuarios.guardar(user);
 };
 
 export const autenticar = async ({ correo, password }) => {
     const user = await usuarios.buscarPorCorreo(correo);
 
     if (!user) {
-        await usuarios.simularComprobacion(password); // mismo tiempo de respuesta que con un correo real
+        await simularComprobacion(password); // mismo tiempo de respuesta que con un correo real
         throw new AppError(401, CREDENCIALES_INCORRECTAS);
     }
     if (!(await user.comprobarPassword(password))) {
@@ -82,23 +95,21 @@ export const olvidePassword = async (correo) => {
     });
 };
 
-const usuarioConTokenRecuperacion = async (token) => {
-    const user = await usuarios.buscarPorTokenRecuperacion(hashToken(token));
-    if (!user) {
-        throw new AppError(400, 'El enlace no es válido o ha caducado. Pide uno nuevo.');
-    }
-    return user;
-};
+const ENLACE_NO_VALIDO = 'El enlace no es válido o ha caducado. Pide uno nuevo.';
 
 export const comprobarToken = async (token) => {
-    await usuarioConTokenRecuperacion(token);
+    if (!(await usuarios.existeTokenRecuperacion(hashToken(token)))) {
+        throw new AppError(400, ENLACE_NO_VALIDO);
+    }
 };
 
 export const nuevoPassword = async (token, password) => {
-    const user = await usuarioConTokenRecuperacion(token);
+    // Gasta el token antes de nada: con dos peticiones simultáneas solo una lo consigue
+    const user = await usuarios.consumirTokenRecuperacion(hashToken(token));
+    if (!user) {
+        throw new AppError(400, ENLACE_NO_VALIDO);
+    }
 
-    user.tokenRecuperacion = null;
-    user.recuperacionExpira = null;
     user.password = password;
     user.tokenVersion += 1; // cierra las sesiones abiertas con la contraseña anterior
     // Abrir el enlace del email demuestra que el correo es suyo
