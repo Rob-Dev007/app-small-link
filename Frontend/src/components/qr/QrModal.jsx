@@ -1,26 +1,20 @@
-import { useEffect, useState } from "react";
+import { useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { FiCheck, FiCopy, FiDownload, FiX } from "react-icons/fi";
 import CodigoQr from "./CodigoQr";
-import { descargarQr, enlaceCortoDe } from "../../helpers/qr";
+import { descargarQr } from "../../helpers/qr";
+import { codigoDe, enlaceCortoDe } from "../../helpers/enlaceCorto";
 import { toast } from "../../helpers/toast";
+import useDialogo from "../../hooks/useDialogo";
 
 // Vista grande del QR de un enlace con descarga en PNG y SVG
 const QrModal = ({ url, onClose })=>{
     const [ copiado, setCopiado ] = useState(false);
-    const codigo = url.customUrl || url.shortUrlId;
+    const codigo = codigoDe(url);
     const enlace = enlaceCortoDe(url);
 
-    useEffect(()=>{
-        const alPulsar = (e)=>{ if(e.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', alPulsar);
-        const anterior = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return ()=>{
-            document.removeEventListener('keydown', alPulsar);
-            document.body.style.overflow = anterior;
-        };
-    },[onClose]);
+    const dialogo = useRef(null);
+    useDialogo(dialogo, { onClose });
 
     const copiar = async ()=>{
         try {
@@ -34,7 +28,7 @@ const QrModal = ({ url, onClose })=>{
 
     // Portal: la página usa transform (animación) y eso confinaría "fixed"
     return createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-qr">
+        <div ref={ dialogo } tabIndex={ -1 } className="fixed inset-0 z-50 flex items-end justify-center outline-none sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-qr">
             <div className="absolute inset-0 animate-[fade-up_0.3s_ease-out_both] bg-zinc-950/40 backdrop-blur-md dark:bg-black/60" onClick={ onClose } aria-hidden="true" />
 
             <div className="relative max-h-[92vh] w-full animate-fade-up overflow-y-auto rounded-t-3xl border border-zinc-900/10 bg-white shadow-[0_40px_120px_-20px_rgba(24,24,27,0.45)] dark:border-white/10 dark:bg-zinc-900 sm:max-w-md sm:rounded-3xl">

@@ -23,7 +23,7 @@ describe('<Configuracion /> · cambiar contraseña', ()=>{
         await user.type(screen.getByLabelText('Repite la nueva'), 'clave-nueva-2');
         await user.click(screen.getByRole('button', { name: /cambiar contraseña/i }));
 
-        expect(clienteAxios.put).toHaveBeenCalledWith('/user/password', { actual: 'clave-actual-1', nueva: 'clave-nueva-2' }, expect.any(Object));
+        expect(clienteAxios.put).toHaveBeenCalledWith('/user/password', { actual: 'clave-actual-1', nueva: 'clave-nueva-2' });
         expect(localStorage.getItem('token')).toBe('token-nuevo');
         expect(await screen.findByText(/Se cerró la sesión en tus otros dispositivos/)).toBeInTheDocument();
     });

@@ -1,9 +1,8 @@
 import { useEffect, useRef, useState } from "react";
 import { FiCheck, FiChevronDown, FiSearch } from "react-icons/fi";
 import clienteAxios from "../../config/axios";
-import authConfig from "../../config/authConfig";
+import { codigoDe } from "../../helpers/enlaceCorto";
 
-const codigoDe = (url)=> url?.customUrl || url?.shortUrlId;
 
 // Desplegable con buscador para elegir el enlace del que ver estadísticas
 const SelectorEnlace = ({ seleccionado, onElegir })=>{
@@ -22,7 +21,7 @@ const SelectorEnlace = ({ seleccionado, onElegir })=>{
         const t = setTimeout(async ()=>{
             try {
                 const params = new URLSearchParams({ limit: 20, search: busqueda });
-                const { data } = await clienteAxios.get(`/urls?${params}`, authConfig());
+                const { data } = await clienteAxios.get(`/urls?${params}`);
                 if(vigente) setRespuesta({ busqueda, urls: data.urls });
             } catch {
                 if(vigente) setRespuesta({ busqueda, urls: [] });

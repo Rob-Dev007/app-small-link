@@ -1,5 +1,5 @@
 import { useState, useEffect, createContext } from "react";
-import clienteAxios from "../config/axios";
+import clienteAxios, { SESION_CADUCADA } from "../config/axios";
 
 const AuthContext = createContext();
 
@@ -17,15 +17,9 @@ export const AuthProvider = ({ children })=>{
                 return;
             };
 
-            const config = {
-                headers: {
-                    "Content-Type" : "application/json",
-                    Authorization : `Bearer ${token}`
-                }
-            };
-
             try{
-                const { data } = await clienteAxios('/user/perfil', config);
+                // El interceptor de clienteAxios añade el token
+                const { data } = await clienteAxios('/user/perfil');
                 // El backend responde { user: {...} }; el resto de la app usa auth._id, auth.nombres…
                 setAuth(data.user ?? data);
             }catch(error){
@@ -36,6 +30,13 @@ export const AuthProvider = ({ children })=>{
             setCargando(false);
         };
         autenticarUsuario();
+    },[]);
+
+    // Cualquier petición que reciba 401 cierra la sesión: RutaProtegida lleva al login
+    useEffect(()=>{
+        const alCaducar = ()=> setAuth({});
+        window.addEventListener(SESION_CADUCADA, alCaducar);
+        return ()=> window.removeEventListener(SESION_CADUCADA, alCaducar);
     },[]);
 
     const cerrarSesion = ()=>{

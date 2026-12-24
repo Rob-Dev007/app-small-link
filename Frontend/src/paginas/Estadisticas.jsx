@@ -3,11 +3,11 @@ import { Link, useSearchParams } from 'react-router-dom';
 import { FiActivity, FiArrowUpRight, FiAward, FiBarChart2, FiCalendar, FiPlus } from 'react-icons/fi';
 
 import clienteAxios from '../config/axios';
-import authConfig from '../config/authConfig';
 import SelectorEnlace from '../components/estadisticas/SelectorEnlace';
 import GraficaClics from '../components/estadisticas/GraficaClics';
 import ListaSitios from '../components/estadisticas/ListaSitios';
 import { formatoDia, zonaHoraria } from '../helpers/fechas';
+import { codigoDe, enlaceCortoDe } from '../helpers/enlaceCorto';
 
 const PERIODOS = [7, 30, 90];
 const formato = new Intl.NumberFormat('es-ES', { maximumFractionDigits: 1 });
@@ -86,13 +86,13 @@ const Estadisticas = ()=>{
         (async ()=>{
             try {
                 if(idParam){
-                    const { data } = await clienteAxios.get(`/urls/${idParam}`, authConfig());
+                    const { data } = await clienteAxios.get(`/urls/${idParam}`);
                     if(vigente) setEnlace(data);
                     return;
                 }
             } catch { /* sigue con el más reciente */ }
             try {
-                const { data } = await clienteAxios.get('/urls?limit=1', authConfig());
+                const { data } = await clienteAxios.get('/urls?limit=1');
                 if(!vigente) return;
                 if(!data.urls.length){ setSinEnlaces(true); return; }
                 setEnlace(data.urls[0]);
@@ -110,15 +110,15 @@ const Estadisticas = ()=>{
         let vigente = true;
         const consulta = `${enlace._id}|${dias}`;
         const query = new URLSearchParams({ dias, tz: zonaHoraria() });
-        clienteAxios.get(`/estadisticas/enlaces/${enlace._id}?${query}`, authConfig())
+        clienteAxios.get(`/estadisticas/enlaces/${enlace._id}?${query}`)
             .then(({ data })=> vigente && setRespuesta({ clave: consulta, datos: data, error: '' }))
             .catch(()=> vigente && setRespuesta({ clave: consulta, datos: null, error: 'No se pudieron cargar las estadísticas. Inténtalo de nuevo.' }));
         return ()=> { vigente = false; };
     },[enlace, dias]);
 
     const mejorDia = datos?.total ? datos.dias.reduce((a, b)=> (b.clics > a.clics ? b : a)) : null;
-    const codigo = enlace?.customUrl || enlace?.shortUrlId;
-    const enlaceCorto = enlace ? `${import.meta.env.VITE_BACKEND_URL}/${codigo}` : '';
+    const codigo = codigoDe(enlace);
+    const enlaceCorto = enlaceCortoDe(enlace);
 
     return(
         <div className="animate-fade-up space-y-8">

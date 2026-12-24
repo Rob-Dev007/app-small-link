@@ -4,6 +4,7 @@ import { FiArrowRight, FiBarChart2, FiCheck, FiCopy, FiEdit2, FiExternalLink, Fi
 import QrModal from './qr/QrModal';
 import useUrl from '../hooks/useUrl';
 import { confirmDelete, toast } from '../helpers/toast';
+import { codigoDe, enlaceCortoDe } from '../helpers/enlaceCorto';
 
 const dominio = (url)=>{
     try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return url; }
@@ -14,14 +15,14 @@ const accion = "flex h-8 w-8 items-center justify-center rounded-xl text-zinc-50
 // Tarjeta de un enlace. maxClics: el enlace más visitado, para la barra relativa.
 // demo: versión decorativa (sin acciones) para la vista previa de la home.
 const LinkCard = ({ url, onEditar, maxClics = 0, demo = false })=>{
-    const { urlDestino, shortUrlId, customUrl, descripcion, clicks = 0, createdAt } = url;
+    const { urlDestino, descripcion, clicks = 0, createdAt } = url;
     const { eliminarUrl } = useUrl();
     const [ copiado, setCopiado ] = useState(false);
     const [ verQr, setVerQr ] = useState(false);
     const cerrarQr = useCallback(()=> setVerQr(false), []);
 
-    const codigo = customUrl || shortUrlId;
-    const redirectUrl = `${import.meta.env.VITE_BACKEND_URL}/${codigo}`;
+    const codigo = codigoDe(url);
+    const redirectUrl = enlaceCortoDe(url);
     const fecha = createdAt
         ? new Date(createdAt).toLocaleDateString('es-ES', { day: 'numeric', month: 'short', year: 'numeric' })
         : null;

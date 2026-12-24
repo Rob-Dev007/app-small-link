@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useRef } from "react";
 import { createPortal } from "react-dom";
 import { FiLink2, FiPlus, FiEdit2, FiX } from "react-icons/fi";
 import Input from "../utils/input";
@@ -6,26 +6,19 @@ import Alerta from "../helpers/Alerta";
 import Spinner from "./ui/Spinner";
 import { aliasFinal } from "../helpers/aliasUrl";
 import { DOMINIO_CORTO } from "../config/enlaces";
+import useDialogo from "../hooks/useDialogo";
 
 const LinkModal = ({ editando, formData, onChange, onSubmit, onClose, alerta, enviando })=>{
     const { urlDestino, customUrl, descripcion } = formData;
     const alias = aliasFinal(customUrl);
 
-    // Cerrar con Escape y bloquear el scroll de fondo
-    useEffect(()=>{
-        const alPulsar = (e)=>{ if(e.key === 'Escape') onClose(); };
-        document.addEventListener('keydown', alPulsar);
-        const anterior = document.body.style.overflow;
-        document.body.style.overflow = 'hidden';
-        return ()=>{
-            document.removeEventListener('keydown', alPulsar);
-            document.body.style.overflow = anterior;
-        };
-    },[onClose]);
+    // Escape, foco atrapado, fondo inerte y scroll bloqueado
+    const dialogo = useRef(null);
+    useDialogo(dialogo, { onClose });
 
     // Portal: la página usa transform (animación) y eso confinaría "fixed"
     return createPortal(
-        <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
+        <div ref={ dialogo } tabIndex={ -1 } className="fixed inset-0 z-50 flex items-end justify-center outline-none sm:items-center sm:p-4" role="dialog" aria-modal="true" aria-labelledby="titulo-modal">
             <div className="absolute inset-0 animate-[fade-up_0.3s_ease-out_both] bg-zinc-950/40 backdrop-blur-md dark:bg-black/60" onClick={ onClose } aria-hidden="true" />
 
             <form

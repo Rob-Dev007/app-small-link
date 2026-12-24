@@ -7,6 +7,7 @@ import { toast } from "../../helpers/toast";
 import Alerta from "../../helpers/Alerta";
 import Spinner from "../ui/Spinner";
 import ProductPreview from "./ProductPreview";
+import { enlaceCortoDe } from "../../helpers/enlaceCorto";
 
 const CONFIANZA = [
     { Icono: FiSlash, texto: "Sin anuncios" },
@@ -32,7 +33,7 @@ const Hero = ()=>{
     const [ loading, setLoading ] = useState(false);
     const [ copiado, setCopiado ] = useState(false);
 
-    const redirectUrl = `${import.meta.env.VITE_BACKEND_URL}/${shortUrl}`;
+    const redirectUrl = enlaceCortoDe(shortUrl);
 
     const handleSubmit = async e=>{
         e.preventDefault();
